@@ -1429,7 +1429,7 @@ class TestShellSchedulerErrors:
         assert "Error" in result
 
 
-# -- Synchronization command errors ------------------------------------------
+# -- Synchronisation command errors ------------------------------------------
 
 
 class TestShellSyncErrors:

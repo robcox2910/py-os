@@ -269,7 +269,7 @@ class TestSyscallClusterOps:
     """Verify cluster-related syscalls."""
 
     def test_sys_cluster_create(self) -> None:
-        """SYS_CLUSTER_CREATE initializes a cluster."""
+        """SYS_CLUSTER_CREATE initialises a cluster."""
         kernel = _booted_kernel()
         result = kernel.syscall(SyscallNumber.SYS_CLUSTER_CREATE)
         assert result["kernel_id"] >= 1
@@ -331,7 +331,7 @@ class TestShellClusterCommands:
     """Verify shell cluster commands."""
 
     def test_cluster_create(self) -> None:
-        """Shell 'cluster create' initializes a cluster."""
+        """Shell 'cluster create' initialises a cluster."""
         _kernel, shell = _booted_shell()
         output = shell.execute("cluster create")
         assert "Cluster created" in output or "kernel" in output.lower()

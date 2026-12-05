@@ -27,7 +27,7 @@ in ticks.
 
 Make a new file called `tiny_os.py` and build it up as you go.
 
-## Step 1: A process is a generator
+## Step 1: A Process Is a Generator
 
 A program in a real computer runs for a bit, then the OS pauses it and
 lets something else run, then later picks it up where it left off.
@@ -113,7 +113,7 @@ print(hello.pid, hello.name, hello.state)
 1 hello ready
 ```
 
-## Step 2: The kernel and its process table
+## Step 2: The Kernel and Its Process Table
 
 The kernel is the part of the OS in charge of everything else. Yours
 keeps three things:
@@ -179,7 +179,7 @@ next in line: ping
 Nothing has run yet. Both processes are queued up, and `ping` is at the
 front because it was spawned first.
 
-## Step 3: System calls
+## Step 3: System Calls
 
 A program on a real computer isn't allowed to touch the screen, the
 disks or other programs' memory itself. It has to ask the kernel, and
@@ -241,7 +241,7 @@ PID  STATE       NAME
 2    ready       ping
 ```
 
-## Step 4: Taking turns
+## Step 4: Taking Turns
 
 The scheduler is the part of the kernel that decides who gets the CPU
 next. Yours uses round robin, one of the simplest fair rules. The process at the
@@ -339,7 +339,7 @@ whether the running program likes it or not, and it can switch to
 another process when the time slice is up. PyOS copies that with its own
 timer device: see [Interrupts and Timers](concepts/interrupts.md).
 
-## Step 5: Sleeping and waiting
+## Step 5: Sleeping and Waiting
 
 `sleep` puts a process to bed for a number of ticks. The kernel marks it
 `waiting` and notes the tick it should wake up at. A waiting process
@@ -450,7 +450,7 @@ got two turns in a row. The napper's alarm was set for tick 5, but your
 kernel only checks alarms between turns. It noticed at tick 6, when
 `ping`'s turn ended, and put the napper back in the queue behind `ping`.
 
-## The whole program
+## The Whole Program
 
 Here's everything together, with a demo at the bottom. Save it as
 `tiny_os.py` and run `python tiny_os.py`:
@@ -656,7 +656,7 @@ tick 16, `terminate` hands its exit code to the parent and puts the
 parent back in the queue. The parent reports the code and exits, and
 there's nobody left to run.
 
-## Make it better
+## Make It Better
 
 Your OS works, but a real one has a lot more to think about. Here are
 some things to try, with the PyOS pages that show how it does them:
@@ -684,7 +684,7 @@ some things to try, with the PyOS pages that show how it does them:
   another's. See [Memory](concepts/memory.md).
 - Let processes share things safely with locks and semaphores, and spot
   deadlocks, where processes wait for each other forever. See
-  [Synchronization](concepts/synchronization.md).
+  [Synchronisation](concepts/synchronization.md).
 
 Or install PyOS and compare it with yours: `pip install fromscratch-pyos`,
 then run `pyos` and try `ps`, `scheduler rr 2` and `learn processes`.

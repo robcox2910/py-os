@@ -1,6 +1,6 @@
 """Tests for strace mode — syscall tracing for debugging and education.
 
-TDD plan: 8 cycles covering strace state, capture, sanitization,
+TDD plan: 8 cycles covering strace state, capture, sanitisation,
 log management, exclusion, syscall numbers, shell command, and demo/completer.
 """
 
@@ -156,12 +156,12 @@ class TestStraceCapture:
 
 
 # ---------------------------------------------------------------------------
-# Cycle 3 — Strace sanitization
+# Cycle 3 — Strace sanitisation
 # ---------------------------------------------------------------------------
 
 
 class TestStraceSanitization:
-    """Verify that traced values are properly sanitized for display."""
+    """Verify that traced values are properly sanitised for display."""
 
     def test_callable_shown_as_placeholder(self) -> None:
         """Callable values should display as <callable>."""

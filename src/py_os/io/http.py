@@ -108,7 +108,7 @@ class HttpResponse:
 
 
 # ---------------------------------------------------------------------------
-# Serialization — Python objects → wire-format bytes
+# Serialisation — Python objects → wire-format bytes
 # ---------------------------------------------------------------------------
 
 _CRLF = b"\r\n"
@@ -118,7 +118,7 @@ _MIN_STATUS_LINE_PARTS = 3
 
 
 def format_request(request: HttpRequest) -> bytes:
-    r"""Serialize an HttpRequest to wire-format bytes.
+    r"""Serialise an HttpRequest to wire-format bytes.
 
     Wire format::
 
@@ -218,7 +218,7 @@ def parse_request(data: bytes) -> HttpRequest:
 
 
 def format_response(response: HttpResponse) -> bytes:
-    r"""Serialize an HttpResponse to wire-format bytes.
+    r"""Serialise an HttpResponse to wire-format bytes.
 
     Wire format::
 

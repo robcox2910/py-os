@@ -365,7 +365,7 @@ class TestProcErrorBranches:
         k.shutdown()
 
     def test_unrecognized_subfile_raises(self) -> None:
-        """Reading an unrecognized per-process file should raise ProcError."""
+        """Reading an unrecognised per-process file should raise ProcError."""
         k = _booted_kernel()
         pfs = ProcFilesystem(kernel=k)
         p = k.create_process(name="worker", num_pages=1)

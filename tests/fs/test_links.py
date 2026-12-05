@@ -6,7 +6,7 @@ multiple names in the directory tree.  Symbolic links create a new
 inode that stores a path to another file — like a shortcut.
 
 This module tests both link types, path resolution through symlinks,
-loop detection, serialization, kernel integration, syscalls, and
+loop detection, serialisation, kernel integration, syscalls, and
 shell commands.
 """
 
@@ -563,7 +563,7 @@ class TestDeleteSymlinks:
 
 
 # ---------------------------------------------------------------------------
-# Cycle 5 — Serialization
+# Cycle 5 — Serialisation
 # ---------------------------------------------------------------------------
 
 
@@ -571,7 +571,7 @@ class TestLinkSerialization:
     """Verify to_dict/from_dict round-trips with link_count and symlinks."""
 
     def test_round_trip_preserves_link_count(self) -> None:
-        """Serializing and deserializing should preserve link_count."""
+        """Serialising and deserialising should preserve link_count."""
         fs = FileSystem()
         fs.create_file("/a.txt")
         fs.link("/a.txt", "/b.txt")
@@ -583,7 +583,7 @@ class TestLinkSerialization:
         assert restored.stat("/b.txt").link_count == expected_count
 
     def test_round_trip_preserves_symlinks(self) -> None:
-        """Serializing and deserializing should preserve symlinks."""
+        """Serialising and deserialising should preserve symlinks."""
         fs = FileSystem()
         fs.create_file("/target.txt")
         fs.symlink("/target.txt", "/link.txt")
@@ -599,7 +599,7 @@ class TestLinkSerialization:
         fs.create_file("/old.txt")
         data = fs.to_dict()
 
-        # Remove link_count from the serialized data to simulate old format
+        # Remove link_count from the serialised data to simulate old format
         for ino_data in data["inodes"].values():
             ino_data.pop("link_count", None)
 

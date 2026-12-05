@@ -160,7 +160,7 @@ class IsolationCommands(ShellBase):
         return handler(args[1:])
 
     def _cmd_cluster_create(self) -> str:
-        """Initialize a cluster with this kernel."""
+        """Initialise a cluster with this kernel."""
         try:
             result = self._kernel.syscall(SyscallNumber.SYS_CLUSTER_CREATE)
             return f"Cluster created. This kernel is ID {result['kernel_id']}"

@@ -271,7 +271,7 @@ class TestBootIntegration:
             assert kernel.timer.name == "timer"
 
     def test_dmesg_includes_interrupt_init(self) -> None:
-        """Boot log includes interrupt controller initialization."""
+        """Boot log includes interrupt controller initialisation."""
         kernel = Kernel()
         kernel.boot()
         log = kernel.dmesg()

@@ -1,4 +1,4 @@
-"""Synchronization primitives — mutex, semaphore, condition variable, rwlock.
+"""Synchronisation primitives — mutex, semaphore, condition variable, rwlock.
 
 In a real OS, multiple threads share memory and must coordinate access
 to prevent data races.  The four classical primitives are:
@@ -476,7 +476,7 @@ class ReadWriteLock:
 
 
 class SyncManager:
-    """Registry for all synchronization primitives.
+    """Registry for all synchronisation primitives.
 
     The sync manager owns mutexes, semaphores, condition variables, and
     reader-writer locks by name.  It enforces uniqueness — you cannot

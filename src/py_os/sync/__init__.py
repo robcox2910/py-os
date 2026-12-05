@@ -1,4 +1,4 @@
-"""Synchronization subsystem — mutexes, semaphores, conditions, rwlocks, deadlock, PI, ordering.
+"""Synchronisation subsystem — mutexes, semaphores, conditions, rwlocks, deadlock, PI, ordering.
 
 Re-exports public symbols so callers can write::
 

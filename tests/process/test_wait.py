@@ -256,7 +256,7 @@ class TestWaitpid:
             kernel.waitpid_process(parent_pid=parent.pid, child_pid=nonexistent)
 
 
-# -- TDD Cycle 5: Zombie behavior ---------------------------------------------
+# -- TDD Cycle 5: Zombie behaviour ---------------------------------------------
 
 
 class TestZombieBehavior:

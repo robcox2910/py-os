@@ -94,7 +94,7 @@ class TestJournalEntry:
         assert entry.timestamp == ts
 
     def test_entry_stores_arbitrary_args(self) -> None:
-        """Args dict can hold any serializable values."""
+        """Args dict can hold any serialisable values."""
         entry = JournalEntry(
             op=JournalOp.WRITE,
             args={"path": "/data", "data": "aGVsbG8="},
@@ -237,7 +237,7 @@ class TestJournal:
 
 
 # ---------------------------------------------------------------------------
-# TDD Cycle 3: Journal Serialization
+# TDD Cycle 3: Journal Serialisation
 # ---------------------------------------------------------------------------
 
 
@@ -245,7 +245,7 @@ class TestJournalSerialization:
     """Verify Journal.to_dict/from_dict round-trip."""
 
     def test_empty_journal_round_trip(self) -> None:
-        """An empty journal survives serialization."""
+        """An empty journal survives serialisation."""
         journal = Journal()
         data = journal.to_dict()
         restored = Journal.from_dict(data)
@@ -253,7 +253,7 @@ class TestJournalSerialization:
         assert restored.committed_transactions() == []
 
     def test_round_trip_preserves_transactions(self) -> None:
-        """Transactions and their entries survive serialization."""
+        """Transactions and their entries survive serialisation."""
         journal = Journal()
         txn = journal.begin()
         entry = JournalEntry(
@@ -675,7 +675,7 @@ class TestRecover:
 
 
 # ---------------------------------------------------------------------------
-# TDD Cycle 8: JournaledFileSystem Serialization
+# TDD Cycle 8: JournaledFileSystem Serialisation
 # ---------------------------------------------------------------------------
 
 
@@ -683,14 +683,14 @@ class TestJournaledFsSerialization:
     """Verify JournaledFileSystem to_dict/from_dict round-trip."""
 
     def test_round_trip_empty(self) -> None:
-        """An empty journaled filesystem survives serialization."""
+        """An empty journaled filesystem survives serialisation."""
         jfs = JournaledFileSystem()
         data = jfs.to_dict()
         restored = JournaledFileSystem.from_dict(data)
         assert restored.list_dir("/") == []
 
     def test_round_trip_with_data(self) -> None:
-        """Filesystem contents survive serialization."""
+        """Filesystem contents survive serialisation."""
         jfs = JournaledFileSystem()
         jfs.create_file("/test.txt")
         jfs.write("/test.txt", b"content")
@@ -699,7 +699,7 @@ class TestJournaledFsSerialization:
         assert restored.read("/test.txt") == b"content"
 
     def test_round_trip_preserves_journal(self) -> None:
-        """The journal state survives serialization."""
+        """The journal state survives serialisation."""
         jfs = JournaledFileSystem()
         jfs.create_file("/a.txt")
         data = jfs.to_dict()
@@ -707,7 +707,7 @@ class TestJournaledFsSerialization:
         assert restored.journal_status()["committed"] == 1
 
     def test_round_trip_preserves_checkpoint(self) -> None:
-        """The checkpoint snapshot survives serialization."""
+        """The checkpoint snapshot survives serialisation."""
         jfs = JournaledFileSystem()
         jfs.create_file("/saved.txt")
         jfs.checkpoint()

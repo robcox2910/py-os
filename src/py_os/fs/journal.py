@@ -54,7 +54,7 @@ class JournalEntry:
 
     Args capture exactly the keyword arguments the filesystem method
     receives.  For ``write``/``write_at``, the ``data`` value stores
-    base64-encoded bytes for serialization.
+    base64-encoded bytes for serialisation.
     """
 
     op: JournalOp
@@ -168,7 +168,7 @@ class Journal:
         self._transactions = [t for t in self._transactions if t.state is TransactionState.ACTIVE]
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the journal to a dictionary."""
+        """Serialise the journal to a dictionary."""
         return {
             "next_txn_id": self._next_txn_id,
             "transactions": [
@@ -190,7 +190,7 @@ class Journal:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Journal:
-        """Deserialize a journal from a dictionary.
+        """Deserialise a journal from a dictionary.
 
         Args:
             data: Dict produced by ``to_dict()``.
@@ -219,7 +219,7 @@ class Journal:
 
 
 def _encode_bytes_arg(data: bytes) -> str:
-    """Encode bytes as base64 string for journal serialization."""
+    """Encode bytes as base64 string for journal serialisation."""
     return base64.b64encode(data).decode("ascii")
 
 
@@ -509,10 +509,10 @@ class JournaledFileSystem:
             "aborted": aborted,
         }
 
-    # -- Serialization ------------------------------------------------------
+    # -- Serialisation ------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the journaled filesystem to a dictionary."""
+        """Serialise the journaled filesystem to a dictionary."""
         return {
             "fs": self._fs.to_dict(),
             "journal": self._journal.to_dict(),
@@ -521,7 +521,7 @@ class JournaledFileSystem:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> JournaledFileSystem:
-        """Deserialize a journaled filesystem from a dictionary.
+        """Deserialise a journaled filesystem from a dictionary.
 
         Args:
             data: Dict produced by ``to_dict()``.

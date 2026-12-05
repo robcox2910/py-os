@@ -139,7 +139,7 @@ class SyscallNumber(IntEnum):
     SYS_LIST_ENV = 72
     SYS_DELETE_ENV = 73
 
-    # Synchronization operations
+    # Synchronisation operations
     SYS_CREATE_MUTEX = 110
     SYS_ACQUIRE_MUTEX = 111
     SYS_RELEASE_MUTEX = 112
@@ -935,7 +935,7 @@ def _sys_run(kernel: Any, **kwargs: Any) -> dict[str, Any]:
         raise SyscallError(str(e)) from e
 
 
-# -- Synchronization syscall handlers -----------------------------------------
+# -- Synchronisation syscall handlers -----------------------------------------
 
 
 def _sys_create_mutex(kernel: Any, **kwargs: Any) -> str:
@@ -2267,7 +2267,7 @@ def _sys_container_info(kernel: Any, **kwargs: Any) -> dict[str, Any]:
 
 
 def _sys_cluster_create(kernel: Any, **kwargs: Any) -> dict[str, Any]:  # noqa: ARG001
-    """Initialize a cluster with this kernel."""
+    """Initialise a cluster with this kernel."""
     try:
         return dict(kernel.cluster_create())
     except RuntimeError as e:
