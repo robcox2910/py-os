@@ -1,7 +1,11 @@
 """Shell basics commands -- the everyday helpers: help, variables, echo, history, aliases and scripts."""
 
-from py_os.shell.base import ShellBase
+from py_os.shell.base import ScriptError, ShellBase
 from py_os.syscalls import SyscallError, SyscallNumber
+
+# How many scripts may ``source`` each other at once.  A script that
+# sources itself would otherwise go round and round for ever.
+MAX_SOURCE_DEPTH = 16
 
 
 class BasicCommands(ShellBase):
@@ -79,16 +83,38 @@ class BasicCommands(ShellBase):
         return " ".join(args) + "\n"
 
     def _cmd_source(self, args: list[str]) -> str:
-        """Load and execute a script from a file."""
+        """Run a script file line by line, stopping at the first line that fails.
+
+        Like ``sh -e``, a failing line stops the script with
+        ``Error: <file> line <n>: <what went wrong>``, after the output of
+        the lines that already ran.  When scripts source each other, the
+        error names the innermost script, where the problem really is.
+        """
         if not args:
             return "Usage: source <path>"
+        if self._source_depth >= MAX_SOURCE_DEPTH:
+            return f"Error: source: too many nested scripts (limit {MAX_SOURCE_DEPTH})"
+        path = args[0]
         try:
-            data: bytes = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=args[0])
+            data: bytes = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=path)
             script = data.decode()
         except SyscallError as e:
             return f"Error: {e}"
-        results = self.run_script(script)
-        return "\n".join(r for r in results if r)
+        results: list[str] = []
+        self._source_depth += 1
+        try:
+            self.run_script_strict(script, results)
+        except ScriptError as err:
+            if err.path is None:
+                err.path = path
+            err.output = _join_output([*results, err.output])
+            if self._source_depth > 1:
+                raise  # let the outermost source report it
+            message = f"Error: {err.path} line {err.line}: {err.message}"
+            return _join_output([err.output, message])
+        finally:
+            self._source_depth -= 1
+        return _join_output(results)
 
     # Command name -> handler. ShellBase builds its dispatch table from these.
     COMMANDS = (
@@ -104,3 +130,8 @@ class BasicCommands(ShellBase):
         ("alias", _cmd_alias),
         ("unalias", _cmd_unalias),
     )
+
+
+def _join_output(parts: list[str]) -> str:
+    """Join command outputs one per line, leaving out any that are empty."""
+    return "\n".join(part for part in parts if part)

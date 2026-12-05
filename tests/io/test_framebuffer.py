@@ -241,7 +241,7 @@ class TestShellFramebuffer:
     def test_fb_rect(self) -> None:
         """Command 'fb rect' should fill a rectangle."""
         _kernel, shell = _booted_shell()
-        output = shell.execute("fb rect 0 0 3 3 #")
+        output = shell.execute("fb rect 0 0 3 3 '#'")
         assert "Filled rect" in output
 
     def test_fb_clear(self) -> None:

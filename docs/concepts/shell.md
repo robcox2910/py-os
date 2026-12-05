@@ -213,6 +213,50 @@ prints `a | b` instead of starting a pipe.
 PyOS splits words in `shell/words.py`, a small character-by-character reader
 you can follow line by line.
 
+## Comments
+
+A **comment** is a note for humans. The shell ignores it completely, like the
+pencil notes in the margin of a recipe book: the cook reads them, the oven
+doesn't care.
+
+A comment starts with `#` and runs to the end of the line. It can fill a whole
+line, or sit after a command:
+
+```
+root@pyos $ # this whole line is a note for humans
+root@pyos $ echo hi # say hello
+hi
+```
+
+The first line does nothing at all (and is not an error). On the second line,
+`echo` only ever sees `hi`.
+
+There is one rule to remember: `#` starts a comment only **at the start of a
+word**, meaning at the very beginning of the line or straight after a space. A
+`#` in quotes, after a backslash, or in the middle of a word is just a
+character:
+
+```
+root@pyos $ echo "a # b"
+a # b
+root@pyos $ echo abc#def
+abc#def
+root@pyos $ echo \#hashtag
+#hashtag
+```
+
+| You type | The command sees |
+|----------|------------------|
+| `echo hi # note` | `hi` |
+| `echo "a # b"` | `a # b` (quoted) |
+| `echo abc#def` | `abc#def` (middle of a word) |
+| `echo \#hashtag` | `#hashtag` (backslash) |
+
+This is the same rule real Unix shells follow. Because the comment is removed
+before anything else happens, a `|` or `>` inside a comment does nothing:
+`echo apple # | grep pear` just prints `apple`. Your history still shows the
+line exactly as you typed it, comment and all.
+
 ## Pipes
 
 Imagine an assembly line in a factory. The first worker makes a part, then
@@ -565,9 +609,10 @@ fi
 
 Let's break down the special features you see here.
 
-**Comments** start with `#`. They're notes for humans. The shell completely
-ignores them. Use comments to explain *why* you're doing something so that
-future-you (or someone else) can understand the script.
+**Comments** start with `#`. They're notes for humans, and the shell ignores
+them (see [Comments](#comments) for the exact rule). Use comments to explain
+*why* you're doing something so that future-you (or someone else) can
+understand the script.
 
 **Variables** use the `$` sign. When the shell sees `$NAME`, it replaces it
 with whatever value `NAME` holds before running the command. So if `NAME` is
@@ -594,15 +639,98 @@ is a real thing that actual Unix shells do).
 Variables work the same way at the normal prompt: `echo $NAME` prints the
 value there too.
 
-**source** runs a script from a file. If you saved the script above to
-`/scripts/setup.sh`, you could run it with:
+### Running a Script With `source`
+
+**source** runs a script from a file. Each line runs in order, as if you had
+typed it yourself, so a variable set on one line is there on the next (and is
+still there when the script has finished). Blank lines and comments are
+skipped, and `if`, `while` and `for` blocks can spread over as many lines as
+they need.
+
+You can build a script file at the prompt with `echo` and `>>`, which adds one
+line to the end of a file each time:
 
 ```
-source /scripts/setup.sh
+root@pyos $ echo "# A tiny setup script" > /setup.sh
+root@pyos $ echo "mkdir /data" >> /setup.sh
+root@pyos $ echo "for F in a.txt b.txt # two files" >> /setup.sh
+root@pyos $ echo do >> /setup.sh
+root@pyos $ echo "  touch /data/\$F" >> /setup.sh
+root@pyos $ echo done >> /setup.sh
+root@pyos $ echo "ls /data" >> /setup.sh
+root@pyos $ cat /setup.sh
+# A tiny setup script
+mkdir /data
+for F in a.txt b.txt # two files
+do
+  touch /data/$F
+done
+ls /data
+root@pyos $ source /setup.sh
+a.txt
+b.txt
 ```
 
-The shell reads the file, and executes each line as if you had typed it
-yourself.
+The `\$F` has a backslash so that `echo` writes the text `$F` into the file,
+instead of filling in `F` straight away. The `$F` is filled in later, each time
+round the loop.
+
+### When a Line Fails
+
+Imagine following a recipe that says "crack the eggs", but there are no eggs.
+A sensible cook stops there and tells you which step went wrong, instead of
+carrying on and baking an eggless cake. `source` does the same: the first line
+that fails stops the script, and the error says which file and which line it
+was.
+
+```
+root@pyos $ echo "echo first" > /oops.sh
+root@pyos $ echo "cat /missing.txt" >> /oops.sh
+root@pyos $ echo "echo never printed" >> /oops.sh
+root@pyos $ source /oops.sh
+first
+Error: /oops.sh line 2: not found — File not found: /missing.txt
+```
+
+A line "fails" when its output starts with `Error:` or `Unknown command:`, the
+same rule that stops a [pipe](#pipes) part-way. Line numbers count every line
+in the file, blank lines and comments too, so they match what you see in
+`cat`. An error inside a loop names the line it is really on, not the `for`
+line.
+
+Two things are *not* failures:
+
+- The condition of an `if` or `while`. Its whole job is to answer "yes" or
+  "no", and "no" is a perfectly good answer.
+- Anything you type at the prompt. A mistake there just shows its error and
+  the shell waits for your next command.
+
+Real shells keep going after a failing line unless you start them with
+`sh -e` ("stop on error"). PyOS scripts always behave like `sh -e`, because
+for small scripts it is much easier to find a mistake when the script stops
+right on top of it.
+
+### Scripts That Run Scripts
+
+A script can `source` another script. If the inner script fails, the error
+names the inner script, because that is where the problem is.
+
+But what if a script sources *itself*? It would start itself again, which would
+start itself again, for ever, like two mirrors facing each other. PyOS allows
+scripts to be nested **16** deep and then stops:
+
+```
+root@pyos $ echo "echo round we go" > /loop.sh
+root@pyos $ echo "source /loop.sh" >> /loop.sh
+root@pyos $ source /loop.sh
+```
+
+This prints `round we go` 16 times (once for each copy of the script that got
+started), and then:
+
+```
+Error: /loop.sh line 2: source: too many nested scripts (limit 16)
+```
 
 ## Job Control
 

@@ -29,7 +29,7 @@ from py_os.memory.manager import MemoryManager
 from py_os.memory.slab import SlabAllocator
 from py_os.process.pcb import Process
 from py_os.process.scheduler import PriorityPolicy
-from py_os.shell.words import split_words
+from py_os.shell.words import split_words, strip_comment
 
 # -- Named constants (PLR2004) ------------------------------------------------
 
@@ -190,3 +190,13 @@ def test_shell_quoting_round_trips(words: list[str]) -> None:
     """Quote any words the POSIX way, split them again, and get the same words back."""
     line = " ".join(shlex.quote(word) for word in words)
     assert split_words(line, lambda _name: "") == words
+
+
+@given(
+    words=st.lists(st.text(alphabet="ab #'\"\\", max_size=6), max_size=5),
+    note=st.text(alphabet="ab #'\"\\|>", max_size=10),
+)
+def test_comment_never_changes_the_words(words: list[str], note: str) -> None:
+    """Add a ``# note`` after any quoted words: dropping it leaves the same words."""
+    line = " ".join(shlex.quote(word) for word in words)
+    assert split_words(strip_comment(f"{line} #{note}"), lambda _name: "") == words
