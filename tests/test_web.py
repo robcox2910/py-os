@@ -153,3 +153,21 @@ class TestErrorHandling:
         client = _create_client()
         response = client.post("/api/execute", data="not json")
         assert response.status_code == HTTP_BAD_REQUEST
+
+
+class TestEntryPoint:
+    """Verify the ``pyos-web`` entry point starts Flask safely."""
+
+    def test_main_runs_without_debug(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The server starts with Flask's debugger turned off."""
+        from py_os.web import app as web_app  # noqa: PLC0415
+
+        calls: list[dict[str, Any]] = []
+
+        def _fake_run(_self: object, **kwargs: Any) -> None:
+            calls.append(kwargs)
+
+        monkeypatch.setattr(flask.Flask, "run", _fake_run)
+        web_app.main()
+        assert len(calls) == 1
+        assert calls[0].get("debug", False) is False

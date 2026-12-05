@@ -15,6 +15,7 @@ from typing import ClassVar
 
 from py_os.jobs import JobManager, JobStatus
 from py_os.kernel import Kernel, KernelState
+from py_os.shell.words import mask_quoted, split_words
 from py_os.syscalls import SyscallError, SyscallNumber
 
 # Type alias for a command handler: takes a list of args, returns output.
@@ -94,7 +95,14 @@ class ShellBase:
 
         Commands can be chained with ``|``.  The output of each stage
         becomes the piped input for the next.  A trailing ``&`` runs the
-        command in the background (only meaningful for ``run``).
+        command in the background (only meaningful for ``run``).  Quotes
+        group words, and ``$VAR`` is replaced by the variable's value
+        (except inside single quotes), the same at the prompt as in a
+        script.
+
+        Like a terminal, the shell hides the final newline of the output,
+        so ``echo hi`` shows ``hi`` (while ``echo hi > f`` writes ``hi``
+        and a newline into ``f``).
 
         Args:
             command: The raw command string (e.g. "ls / | grep txt").
@@ -108,19 +116,21 @@ class ShellBase:
         if stripped:
             self._history.append(stripped)
 
-        # Detect trailing &
-        background = stripped.endswith("&")
+        # Detect trailing & (the mask hides anything inside quotes)
+        masked = mask_quoted(stripped)
+        background = masked.endswith("&")
         if background:
             stripped = stripped[:-1].rstrip()
+            masked = mask_quoted(stripped)
             if not stripped:
                 return ""
-            if "|" in stripped:
+            if "|" in masked:
                 return "Error: background execution with pipes is not supported"
-            if re.search(r"2?>|>>|<", stripped):
+            if re.search(r"2?>|>>|<", masked):
                 return "Error: background execution with redirection is not supported"
 
         # Expand aliases in each pipeline stage
-        stages = [s.strip() for s in stripped.split("|")]
+        stages = [s.strip() for s in self._split_pipeline(stripped)]
         if len(stages) > 1 and any(stage == "" for stage in stages):
             return "Error: empty pipe segment"
         output = ""
@@ -150,7 +160,8 @@ class ShellBase:
             if output.startswith(("Unknown command:", "Error:")):
                 break
         self._pipe_input = ""
-        return self._append_strace_output(output)
+        # A terminal shows the last line without its newline character.
+        return self._append_strace_output(output.removesuffix("\n"))
 
     def run_script(self, script: str) -> list[str]:
         """Execute a multi-line script, returning output from each command.
@@ -187,8 +198,8 @@ class ShellBase:
             elif line.startswith("for "):
                 i = self._run_for_block(line, lines, i, results)
             else:
-                expanded = self._expand_variables(line)
-                results.append(self.execute(expanded))
+                # execute() expands $VAR itself, just as at the prompt.
+                results.append(self.execute(line))
 
         return results
 
@@ -225,7 +236,7 @@ class ShellBase:
             else:
                 then_lines.append(bl)
 
-        cond_result = self.execute(self._expand_variables(condition_cmd))
+        cond_result = self.execute(condition_cmd)
         chosen = then_lines if not cond_result.startswith("Error:") else else_lines
         results.extend(self.run_script("\n".join(chosen)))
         return i
@@ -248,8 +259,7 @@ class ShellBase:
         body_script = "\n".join(body)
         iterations = 0
         while iterations < MAX_LOOP_ITERATIONS:
-            cond_expanded = self._expand_variables(condition_raw)
-            cond_result = self.execute(cond_expanded)
+            cond_result = self.execute(condition_raw)
             if cond_result.startswith("Error:"):
                 break
             results.extend(self.run_script(body_script))
@@ -293,20 +303,44 @@ class ShellBase:
             results.extend(self.run_script(body_script))
         return i
 
-    def _expand_variables(self, command: str) -> str:
-        """Replace $VAR references with environment variable values.
+    def _lookup_variable(self, name: str) -> str:
+        """Return an environment variable's value, or ``""`` if it is not set.
 
         In real shells, ``$HOME`` becomes ``/home/user``, ``$PATH``
         becomes the search path, etc.  Undefined variables expand
         to empty string (like bash with unset variables).
         """
+        value: str | None = self._kernel.syscall(SyscallNumber.SYS_GET_ENV, key=name)
+        return value if value is not None else ""
 
-        def _replace(match: re.Match[str]) -> str:
-            var_name = match.group(1)
-            value = self._kernel.syscall(SyscallNumber.SYS_GET_ENV, key=var_name)
-            return value if value is not None else ""
+    def _expand_variables(self, command: str) -> str:
+        """Replace $VAR references with environment variable values.
 
-        return re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", _replace, command)
+        Used for the item list of a ``for`` loop, which is then split on
+        spaces into one item per word.
+        """
+        return re.sub(
+            r"\$([A-Za-z_][A-Za-z0-9_]*)",
+            lambda match: self._lookup_variable(match.group(1)),
+            command,
+        )
+
+    def _words(self, text: str) -> list[str]:
+        """Split text into shell words (quotes removed, ``$VAR`` expanded)."""
+        return split_words(text, self._lookup_variable)
+
+    @staticmethod
+    def _split_pipeline(command: str) -> list[str]:
+        """Split a command line at each ``|`` that is not inside quotes."""
+        masked = mask_quoted(command)
+        stages: list[str] = []
+        start = 0
+        for i, ch in enumerate(masked):
+            if ch == "|":
+                stages.append(command[start:i])
+                start = i + 1
+        stages.append(command[start:])
+        return stages
 
     @staticmethod
     def _collect_block(
@@ -373,44 +407,66 @@ class ShellBase:
         remaining = command
 
         # 2> (must check before > to avoid 2 being left as an arg)
-        if match := re.search(r"2>\s*(\S+)", remaining):
-            redirects.stderr = match.group(1)
-            remaining = remaining[: match.start()] + remaining[match.end() :]
-        elif re.search(r"2>\s*$", remaining):
-            msg = "missing filename after 2>"
-            raise ValueError(msg)
+        target, remaining = self._take_redirect(remaining, r"2>")
+        if target is not None:
+            redirects.stderr = target
 
         # >> (must check before >)
-        if match := re.search(r">>\s*(\S+)", remaining):
-            redirects.stdout = match.group(1)
+        target, remaining = self._take_redirect(remaining, r">>")
+        if target is not None:
+            redirects.stdout = target
             redirects.append = True
-            remaining = remaining[: match.start()] + remaining[match.end() :]
-
-        # >
-        elif match := re.search(r">\s*(\S+)", remaining):
-            redirects.stdout = match.group(1)
-            remaining = remaining[: match.start()] + remaining[match.end() :]
-
-        elif re.search(r">>?\s*$", remaining):
-            msg = "missing filename after >"
-            raise ValueError(msg)
+        else:
+            target, remaining = self._take_redirect(remaining, r">")
+            redirects.stdout = target
 
         # <
-        if match := re.search(r"<\s*(\S+)", remaining):
-            redirects.stdin = match.group(1)
-            remaining = remaining[: match.start()] + remaining[match.end() :]
-        elif re.search(r"<\s*$", remaining):
-            msg = "missing filename after <"
-            raise ValueError(msg)
+        target, remaining = self._take_redirect(remaining, r"<")
+        redirects.stdin = target
 
         return remaining.strip(), redirects
+
+    @staticmethod
+    def _take_redirect(command: str, operator: str) -> tuple[str | None, str]:
+        """Find ``operator file`` outside quotes and cut it out of the command.
+
+        Returns:
+            ``(file, rest_of_command)``, with ``file`` None when the
+            operator is not there.
+
+        Raises:
+            ValueError: If the operator has no filename after it.
+
+        """
+        masked = mask_quoted(command)
+        if match := re.search(operator + r"\s*(\S+)", masked):
+            target = command[match.start(1) : match.end(1)]
+            return target, command[: match.start()] + command[match.end() :]
+        if re.search(operator + r"\s*$", masked):
+            msg = f"missing filename after {operator}"
+            raise ValueError(msg)
+        return None, command
+
+    def _redirect_path(self, target: str) -> str:
+        """Turn a redirection target into a path (quotes removed, ``$VAR`` expanded).
+
+        Raises:
+            ValueError: If the target is not exactly one word.
+
+        """
+        words = self._words(target)
+        if len(words) != 1:
+            msg = f"ambiguous redirect: {target}"
+            raise ValueError(msg)
+        return words[0]
 
     def _apply_input_redirect(self, path: str) -> str:
         """Read a file for input redirection (``<``)."""
         try:
+            path = self._redirect_path(path)
             data: bytes = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=path)
             return data.decode()
-        except SyscallError as e:
+        except (SyscallError, ValueError) as e:
             return f"Error: {e}"
 
     def _apply_output_redirect(self, output: str, redirects: Redirections) -> str:
@@ -428,8 +484,16 @@ class ShellBase:
         return output
 
     def _write_redirect(self, path: str, content: str, *, append: bool) -> str:
-        """Write content to a file for redirection. Create file if needed."""
+        """Write content to a file for redirection. Create file if needed.
+
+        Like Unix, every line in a file ends with a newline, so a newline
+        is added when the output does not already end with one.  That way
+        ``echo a >> f`` then ``echo b >> f`` gives two lines.
+        """
+        if content and not content.endswith("\n"):
+            content += "\n"
         try:
+            path = self._redirect_path(path)
             if append:
                 try:
                     existing: bytes = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=path)
@@ -452,14 +516,17 @@ class ShellBase:
                     self._kernel.syscall(
                         SyscallNumber.SYS_WRITE_FILE, path=path, data=content.encode()
                     )
-        except SyscallError as e:
+        except (SyscallError, ValueError) as e:
             return f"Error: {e}"
         else:
             return ""  # Output was redirected; return empty
 
     def _execute_single(self, command: str, *, background: bool = False) -> str:
         """Execute a single (non-piped) command."""
-        parts = command.strip().split()
+        try:
+            parts = self._words(command)
+        except ValueError as e:
+            return f"Error: {e}"
         if not parts:
             return ""
 

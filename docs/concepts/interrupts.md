@@ -102,7 +102,7 @@ Without a timer, a process could hog the CPU forever. The timer makes **preempti
 2. The timer counts ticks.
 3. Each time the timer fires, the kernel checks whether the running process has had at least its quantum of ticks. If it has, the kernel **preempts** it (takes the CPU away), moving it to the back of the ready queue so the next dispatch runs someone else.
 
-This is how Round Robin, MLFQ, and CFS schedulers ensure fairness -- no single process can monopolise the CPU. Non-preemptive policies (FCFS, Priority and Aging Priority) have no quantum, so the timer never preempts them. PyOS keeps MLFQ simple here: the timer always uses the level-0 quantum, even for processes that have dropped to a lower level.
+This is how Round Robin, MLFQ, and CFS schedulers ensure fairness -- no single process can monopolise the CPU. Non-preemptive policies (FCFS, Priority and Aging Priority) have no quantum, so the timer never preempts them. For MLFQ the kernel uses the quantum of the running process's current level, so a process that has dropped to a lower level gets its longer turn.
 
 ## How Interrupts Fit in the Big Picture
 

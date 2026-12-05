@@ -62,7 +62,9 @@ from command name to method.
 
 When you type `ls /`, the shell splits that into the command name (`ls`) and
 the arguments (`/`). It looks up `"ls"` in the dictionary, finds the matching
-function, and calls it with the arguments. Done.
+function, and calls it with the arguments. Done. (Splitting into words is a
+little cleverer than "cut at every space": see [Quotes and Spaces](#quotes-and-spaces)
+below.)
 
 Want to add a brand new command to PyOS? Write a method that does the thing,
 then add one line to its group's `COMMANDS` table. That's it. No long chain of
@@ -178,6 +180,39 @@ cat /proc/42/sched      -- per-process timing (wait, CPU, response, turnaround)
 | `dmesg`     | Show kernel boot log |
 | `proc`      | /proc virtual filesystem (demo) |
 
+## Quotes and Spaces
+
+The shell cuts what you type into **words** at each space. Most of the time
+that is what you want: `write /notes.txt buy milk` gives `write` the three
+words `/notes.txt`, `buy` and `milk`.
+
+But sometimes a space belongs inside one word. Quotes are like a box: anything
+you put inside travels together as one word, and the shell takes the box away
+before the command sees it.
+
+```
+root@pyos $ echo "hello   world"
+hello   world
+root@pyos $ echo 'hi $USER'
+hi $USER
+root@pyos $ echo "hi $USER"
+hi root
+```
+
+There are two kinds of box:
+
+| Quotes | Spaces kept together? | `$NAME` filled in? |
+|--------|-----------------------|--------------------|
+| `"double"` | Yes | Yes |
+| `'single'` | Yes | No, kept exactly as typed |
+
+A backslash protects just the next character, so `echo \$USER` prints `$USER`.
+Quotes also hide the special characters `|`, `>`, `<` and `&`: `echo "a | b"`
+prints `a | b` instead of starting a pipe.
+
+PyOS splits words in `shell/words.py`, a small character-by-character reader
+you can follow line by line.
+
 ## Pipes
 
 Imagine an assembly line in a factory. The first worker makes a part, then
@@ -248,13 +283,18 @@ pages of a notebook and starting fresh.
 What if you don't want to erase the file? Use `>>` to **add** to the end:
 
 ```
-echo dear diary >> /diary.txt
-echo today was great >> /diary.txt
+root@pyos $ echo dear diary >> /diary.txt
+root@pyos $ echo today was great >> /diary.txt
+root@pyos $ cat /diary.txt
+dear diary
+today was great
 ```
 
-One thing to watch: PyOS's `>>` adds the new text straight after the old text,
-without starting a new line, so `cat /diary.txt` shows
-`dear diarytoday was great`. Real shells put each `echo` on its own line.
+Each `echo` lands on its own line because `echo` ends its output with a
+**newline**, the invisible "start a new line" character. When output goes to
+a file, PyOS makes sure it ends with a newline, just as Unix commands do. On
+the screen you don't see that last newline: the shell drops it, as a
+terminal would.
 
 Think of `>>` as "keep writing where I left off" and `>` as "start a brand new
 page." If you're building a log file where you want to add entries over time,
@@ -428,8 +468,20 @@ done
 ```
 
 The shell replaces `$FIRST` with `red` before the loop starts, so the loop goes
-over `red`, `green` and `blue`. (A PyOS variable holds one word: `export` has no
-quotes, so `export COLORS="red green blue"` would keep only `"red`.)
+over `red`, `green` and `blue`.
+
+A variable can hold a whole list, too, if you put quotes around it. The `for`
+line splits the value at its spaces:
+
+```bash
+export COLORS="red green blue"
+for C in $COLORS
+do
+  echo $C
+done
+```
+
+This prints `red`, `green` and `blue`, one per line.
 
 ### Nesting
 
@@ -539,9 +591,8 @@ block. If it fails, it runs the `else` block. The `else` part is optional --
 you can leave it out. `fi` marks the end (it's `if` spelled backwards, which
 is a real thing that actual Unix shells do).
 
-Variables like `$NAME` are only filled in when the shell runs a script (with
-`source`, or from Python with `shell.run_script(...)`). At the normal prompt,
-`echo $NAME` prints `$NAME` as it is.
+Variables work the same way at the normal prompt: `echo $NAME` prints the
+value there too.
 
 **source** runs a script from a file. If you saved the script above to
 `/scripts/setup.sh`, you could run it with:
@@ -768,14 +819,20 @@ To see all of them:
 env
 ```
 
-To use one in a script, put a `$` in front of the name:
+To use one, put a `$` in front of the name:
 
 ```
-echo $GREETING
+root@pyos $ export GREETING=hello
+root@pyos $ echo $GREETING
+hello
 ```
 
-In a script, that prints `hello`. (As the Scripting section says, the normal
-prompt doesn't fill in variables yet, so typed there it prints `$GREETING`.)
+The shell swaps `$GREETING` for its value before the command runs, at the
+prompt and in scripts alike. To store a value with spaces, use quotes:
+`export GREETING="hello there"`. One simplification to know: when PyOS fills
+in a variable, the value stays one word even if it contains spaces (bash
+would split it into several words unless you put the variable in quotes).
+The `for` line is the exception, as the Loops section shows.
 
 In real operating systems, when you `fork` a process (create a copy of it),
 the child process gets its own **copy** of all the environment variables. If

@@ -95,7 +95,7 @@ class TestOutputRedirection:
         result = shell.execute("echo hello > /out.txt")
         assert result == ""  # output redirected, nothing displayed
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/out.txt")
-        assert data.decode() == "hello"
+        assert data.decode() == "hello\n"
 
     def test_creates_file_if_missing(self) -> None:
         """``>`` create the file when it doesn't already exist."""
@@ -103,7 +103,7 @@ class TestOutputRedirection:
         result = shell.execute("echo new > /created.txt")
         assert result == ""
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/created.txt")
-        assert data.decode() == "new"
+        assert data.decode() == "new\n"
 
     def test_overwrites_existing_content(self) -> None:
         """``>`` overwrite whatever was in the file before."""
@@ -112,7 +112,7 @@ class TestOutputRedirection:
         kernel.syscall(SyscallNumber.SYS_WRITE_FILE, path="/out.txt", data=b"old")
         shell.execute("echo new > /out.txt")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/out.txt")
-        assert data.decode() == "new"
+        assert data.decode() == "new\n"
 
     def test_ls_to_file(self) -> None:
         """``ls / > /listing.txt`` capture directory listing in a file."""
@@ -154,14 +154,14 @@ class TestAppendRedirection:
         kernel.syscall(SyscallNumber.SYS_WRITE_FILE, path="/log.txt", data=b"line1\n")
         shell.execute("echo line2 >> /log.txt")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/log.txt")
-        assert data.decode() == "line1\nline2"
+        assert data.decode() == "line1\nline2\n"
 
     def test_append_creates_file_if_missing(self) -> None:
         """``>>`` create the file if it doesn't exist."""
         kernel, shell = _booted_shell()
         shell.execute("echo first >> /new.txt")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/new.txt")
-        assert data.decode() == "first"
+        assert data.decode() == "first\n"
 
     def test_multiple_appends_accumulate(self) -> None:
         """Multiple ``>>`` commands build up the file content."""
@@ -170,7 +170,22 @@ class TestAppendRedirection:
         shell.execute("echo b >> /acc.txt")
         shell.execute("echo c >> /acc.txt")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/acc.txt")
-        assert data.decode() == "abc"
+        assert data.decode() == "a\nb\nc\n"
+
+    def test_cat_shows_appended_lines(self) -> None:
+        """``cat`` shows one line per ``echo``, with no extra blank line."""
+        _kernel, shell = _booted_shell()
+        shell.execute("echo a >> /acc.txt")
+        shell.execute("echo b >> /acc.txt")
+        assert shell.execute("cat /acc.txt") == "a\nb"
+
+    def test_copy_with_cat_keeps_content(self) -> None:
+        """``cat f > g`` copies a file without adding a second newline."""
+        kernel, shell = _booted_shell()
+        shell.execute("echo hi > /f.txt")
+        shell.execute("cat /f.txt > /g.txt")
+        data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/g.txt")
+        assert data.decode() == "hi\n"
 
     def test_append_returns_empty(self) -> None:
         """``>>`` return empty string (output redirected)."""
@@ -282,7 +297,7 @@ class TestErrorRedirection:
         # Successful command — output goes to stdout file
         shell.execute("echo ok > /out.txt 2> /err.txt")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/out.txt")
-        assert data.decode() == "ok"
+        assert data.decode() == "ok\n"
 
     def test_error_redirect_creates_file(self) -> None:
         """``2>`` create the target file if it doesn't exist."""
@@ -320,7 +335,7 @@ class TestRedirectionInteractions:
         script = "echo hello > /out.txt\necho world >> /out.txt"
         shell.run_script(script)
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/out.txt")
-        assert data.decode() == "helloworld"
+        assert data.decode() == "hello\nworld\n"
 
     def test_background_with_redirect_is_error(self) -> None:
         """Combining ``&`` with redirection produce an error."""
@@ -347,4 +362,4 @@ class TestRedirectionInteractions:
         )
         shell.execute("source /setup.sh")
         data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/result.txt")
-        assert data.decode() == "line1line2"
+        assert data.decode() == "line1\nline2\n"

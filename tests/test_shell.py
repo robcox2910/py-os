@@ -9,6 +9,7 @@ import pytest
 
 from py_os.kernel import ExecutionMode, Kernel
 from py_os.shell import Shell
+from py_os.syscalls import SyscallNumber
 
 NUM_PAGES = 2
 
@@ -1781,3 +1782,81 @@ class TestSchedulerSwitchAfterRun:
         assert kernel.scheduler.ready_count == waiting_before
         result = shell.execute("scheduler rr 2")
         assert "round robin" in result.lower() or "rr" in result.lower()
+
+
+class TestShellQuoting:
+    """Verify quotes group words and are removed, like a Unix shell."""
+
+    def test_double_quotes_removed(self) -> None:
+        """``echo "hi"`` prints hi without the quotes."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute('echo "hi"') == "hi"
+
+    def test_single_quotes_removed(self) -> None:
+        """Single quotes are removed too."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute("echo 'hi there'") == "hi there"
+
+    def test_quoted_spaces_kept(self) -> None:
+        """Spaces inside quotes are kept exactly."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute('echo "a  b"') == "a  b"
+
+    def test_export_quoted_value(self) -> None:
+        """``export K="a b"`` stores the whole value."""
+        _kernel, shell = _booted_shell()
+        shell.execute('export K="a b"')
+        assert "K=a b" in shell.execute("env")
+
+    def test_quoted_pipe_is_text(self) -> None:
+        """A ``|`` inside quotes is part of the word, not a pipe."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute('echo "a | b"') == "a | b"
+
+    def test_quoted_redirect_is_text(self) -> None:
+        """A ``>`` inside quotes is part of the word, not a redirection."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute("echo 'x > y'") == "x > y"
+
+    def test_unmatched_quote_is_an_error(self) -> None:
+        """A missing closing quote gives a clear error."""
+        _kernel, shell = _booted_shell()
+        assert shell.execute('echo "oops').startswith("Error:")
+
+
+class TestPromptVariables:
+    """Verify ``$VAR`` is expanded for commands typed at the prompt."""
+
+    def test_variable_expanded(self) -> None:
+        """``echo $NAME`` prints the variable's value."""
+        _kernel, shell = _booted_shell()
+        shell.execute("export NAME=pyos")
+        assert shell.execute("echo $NAME") == "pyos"
+
+    def test_variable_inside_double_quotes(self) -> None:
+        """Variables are expanded inside double quotes."""
+        _kernel, shell = _booted_shell()
+        shell.execute("export NAME=pyos")
+        assert shell.execute('echo "hi $NAME"') == "hi pyos"
+
+    def test_variable_not_expanded_in_single_quotes(self) -> None:
+        """Single quotes keep ``$NAME`` as plain text."""
+        _kernel, shell = _booted_shell()
+        shell.execute("export NAME=pyos")
+        assert shell.execute("echo '$NAME'") == "$NAME"
+
+    def test_value_with_spaces_stays_one_word(self) -> None:
+        """A quoted variable holding spaces stays one argument."""
+        kernel, shell = _booted_shell()
+        shell.execute('export MSG="a  b"')
+        shell.execute("touch /m.txt")
+        shell.execute('write /m.txt "$MSG"')
+        data: bytes = kernel.syscall(SyscallNumber.SYS_READ_FILE, path="/m.txt")
+        assert data.decode() == "a  b"
+
+    def test_script_expands_once(self) -> None:
+        """A value that contains ``$`` is not expanded a second time."""
+        _kernel, shell = _booted_shell()
+        shell.execute("export INNER=boom")
+        shell.execute("export OUTER='$INNER'")
+        assert shell.run_script("echo $OUTER") == ["$INNER"]

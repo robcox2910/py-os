@@ -150,7 +150,7 @@ What if the scheduler could *learn* whether a process is a quick task or a long-
 Here is how it works:
 
 1. **New processes start at the top** (level 0, shortest quantum).
-2. **If preempted** (used all their time), they are **demoted** one level down (longer quantum).
+2. **If preempted** (used all their time), they are **demoted** one level down (longer quantum). The timer checks each process against the quantum of the level it is on now.
 3. **Judges always serve the highest level first** (lowest number = highest priority).
 4. **Periodic boost** resets everyone to level 0 to prevent starvation.
 

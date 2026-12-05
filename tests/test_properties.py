@@ -17,6 +17,7 @@ The step-by-step check of ``MemoryManager`` against a plain dict lives in
 ``tests/test_model.py``. See ``docs/property-testing.md`` for the walk-through.
 """
 
+import shlex
 from collections import deque
 from operator import attrgetter
 
@@ -28,6 +29,7 @@ from py_os.memory.manager import MemoryManager
 from py_os.memory.slab import SlabAllocator
 from py_os.process.pcb import Process
 from py_os.process.scheduler import PriorityPolicy
+from py_os.shell.words import split_words
 
 # -- Named constants (PLR2004) ------------------------------------------------
 
@@ -176,3 +178,15 @@ def test_priority_policy_picks_most_important_first_and_oldest_on_ties(
     # order they arrived, even with reverse=True. That's the tie rule we want.
     expected = sorted(processes, key=attrgetter("priority"), reverse=True)
     assert [p.pid for p in picked] == [p.pid for p in expected]
+
+
+def shell_words() -> st.SearchStrategy[list[str]]:
+    """Make lists of words that may hold spaces, quotes, ``$`` and backslashes."""
+    return st.lists(st.text(alphabet="ab $'\"\\|>", max_size=6), max_size=5)
+
+
+@given(words=shell_words())
+def test_shell_quoting_round_trips(words: list[str]) -> None:
+    """Quote any words the POSIX way, split them again, and get the same words back."""
+    line = " ".join(shlex.quote(word) for word in words)
+    assert split_words(line, lambda _name: "") == words

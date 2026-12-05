@@ -358,3 +358,35 @@ class TestShellHexdump:
         _kernel, shell = _booted_shell()
         output = shell.execute("hexdump")
         assert "Usage:" in output
+
+
+class TestShellRunBinaryPermissions:
+    """Verify ``run /path`` honours the execute bit, like SYS_LOAD_BINARY."""
+
+    def test_non_owner_without_execute_is_refused(self) -> None:
+        """A non-root user cannot run a readable binary that lacks the x bit."""
+        kernel, shell = _booted_shell()
+        kernel.syscall(SyscallNumber.SYS_CREATE_FILE, path="/nox.bin")
+        kernel.syscall(SyscallNumber.SYS_WRITE_FILE, path="/nox.bin", data=DEMO_PROGRAMS["hello"]())
+        kernel.syscall(SyscallNumber.SYS_CHMOD, path="/nox.bin", mode="rw-r--r--")
+        kernel.syscall(SyscallNumber.SYS_CREATE_USER, username="bob")
+        kernel.syscall(SyscallNumber.SYS_SWITCH_USER, uid=1)
+        output = shell.execute("run /nox.bin")
+        assert output.startswith("Error:")
+        assert "Execute permission denied" in output
+        assert "Hello from PyBin!" not in output
+
+    def test_owner_with_execute_can_run(self) -> None:
+        """A user who owns a binary with the x bit set can run it."""
+        kernel, shell = _booted_shell()
+        kernel.syscall(SyscallNumber.SYS_CREATE_USER, username="bob")
+        kernel.syscall(SyscallNumber.SYS_SWITCH_USER, uid=1)
+        kernel.syscall(SyscallNumber.SYS_CREATE_FILE, path="/hi.bin")
+        kernel.syscall(
+            SyscallNumber.SYS_WRITE_FILE,
+            path="/hi.bin",
+            data=DEMO_PROGRAMS["hello"](),
+        )
+        kernel.syscall(SyscallNumber.SYS_CHMOD, path="/hi.bin", mode="rwxr--r--")
+        output = shell.execute("run /hi.bin")
+        assert "Hello from PyBin!" in output

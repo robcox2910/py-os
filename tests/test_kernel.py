@@ -13,6 +13,8 @@ from py_os.memory.mmap import MmapError
 from py_os.process.pcb import ProcessState
 from py_os.shell import Shell
 
+INIT_PID = 1
+
 
 class TestKernelInitialisation:
     """Verify that a freshly created kernel is in the correct default state."""
@@ -46,6 +48,18 @@ class TestKernelBoot:
         kernel._execution_mode = ExecutionMode.KERNEL
         with pytest.raises(RuntimeError, match="Cannot boot"):
             kernel.boot()
+
+    def test_each_kernel_numbers_its_own_processes(self) -> None:
+        """Every kernel starts init at PID 1, even with another kernel alive."""
+        first = Kernel()
+        first.boot()
+        second = Kernel()
+        second.boot()
+        assert first.init_pid == INIT_PID
+        assert second.init_pid == INIT_PID
+        with second.kernel_mode():
+            child = second.create_process(name="child", num_pages=1)
+        assert child.pid == INIT_PID + 1
 
     def test_uptime_is_positive_after_boot(self) -> None:
         """After booting, uptime should be greater than zero."""

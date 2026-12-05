@@ -230,8 +230,14 @@ class ProcessCommands(ShellBase):
         return f"{output}\n[exit code: {exit_code}]"
 
     def _run_binary(self, path: str) -> str:
-        """Load a PyBin binary from the filesystem and run it."""
+        """Load a PyBin binary from the filesystem and run it.
+
+        ``SYS_LOAD_BINARY`` goes first: it checks the execute bit (and that
+        the file really is a PyBin binary), just as a real kernel's loader
+        refuses to run a file you may read but not execute.
+        """
         try:
+            self._kernel.syscall(SyscallNumber.SYS_LOAD_BINARY, path=path)
             data = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=path)
         except SyscallError as e:
             return f"Error: {e}"
@@ -251,26 +257,30 @@ class ProcessCommands(ShellBase):
         else:
             return f"{output}\n[exit code: {exit_code}]"
 
-    def _cmd_scheduler(self, args: list[str]) -> str:  # noqa: PLR0911
-        """Show or switch the scheduling policy."""
+    def _cmd_scheduler(self, args: list[str]) -> str:
+        """Show or switch the scheduling policy.
+
+        The sub-commands live in a small table (name -> handler), so adding
+        one means adding a line rather than another branch.
+        """
         if not args:
             return self._cmd_scheduler_show()
-        match args[0]:
-            case "fcfs" | "rr" | "priority" | "aging":
-                return self._cmd_scheduler_switch(args[0], args[1:])
-            case "mlfq":
-                return self._cmd_scheduler_mlfq(args[1:])
-            case "cfs":
-                return self._cmd_scheduler_cfs(args[1:])
-            case "boost":
-                return self._cmd_scheduler_boost()
-            case "balance":
-                return self._cmd_scheduler_balance()
-            case _:
-                return (
-                    f"Error: unknown policy '{args[0]}'."
-                    " Use fcfs, rr, priority, aging, mlfq, cfs, or balance."
-                )
+        name, rest = args[0], args[1:]
+        if name in {"fcfs", "rr", "priority", "aging"}:
+            return self._cmd_scheduler_switch(name, rest)
+        handlers: dict[str, Callable[[list[str]], str]] = {
+            "mlfq": self._cmd_scheduler_mlfq,
+            "cfs": self._cmd_scheduler_cfs,
+            "boost": lambda _rest: self._cmd_scheduler_boost(),
+            "balance": lambda _rest: self._cmd_scheduler_balance(),
+        }
+        handler = handlers.get(name)
+        if handler is None:
+            return (
+                f"Error: unknown policy '{name}'."
+                " Use fcfs, rr, priority, aging, mlfq, cfs, or balance."
+            )
+        return handler(rest)
 
     def _cmd_scheduler_show(self) -> str:
         """Display the current scheduling policy name."""

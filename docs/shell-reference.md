@@ -6,12 +6,14 @@ A live terminal dashboard is also available via `pyos-tui` (requires the `[tui]`
 
 Commands can be piped: `ls / | grep txt | wc`
 
+Quotes keep spaces inside one word (`echo "a  b"`), `$NAME` is replaced by a variable's value (except inside single quotes), and `>`, `>>`, `<` and `2>` redirect to and from files. See [The Shell](concepts/shell.md) for how each works.
+
 ## General
 
 | Command | Description |
 |---------|-------------|
 | `help` | List available commands |
-| `echo args` | Print arguments to output |
+| `echo args` | Print arguments, followed by a newline |
 | `history` | Show command history |
 | `alias N=CMD` | Create a command alias |
 | `unalias N` | Remove a command alias |
@@ -23,7 +25,7 @@ Commands can be piped: `ls / | grep txt | wc`
 |---------|-------------|
 | `ps` | Show running processes |
 | `run prog [p]` | Run a built-in program with optional priority |
-| `run /path` | Load and execute a binary file from the filesystem |
+| `run /path` | Load and execute a binary file from the filesystem (needs execute permission) |
 | `compile name` | Build a demo program into `/bin` |
 | `compile list` | List available demo programs |
 | `hexdump path` | Show an annotated hex dump of a binary file |

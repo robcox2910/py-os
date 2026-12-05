@@ -16,6 +16,7 @@ from py_os.kernel import Kernel, KernelState
 from py_os.shell import Shell
 
 _HTTP_BAD_REQUEST = 400
+_PORT = 8080
 
 
 def create_app() -> Flask:
@@ -86,7 +87,9 @@ def create_app() -> Flask:
 def main() -> None:
     """Run the web UI development server.
 
-    This is the ``pyos-web`` console entry point.
+    This is the ``pyos-web`` console entry point.  Flask's debug mode stays
+    off: its in-browser debugger can run any Python code, so it is only
+    safe on a machine nobody else can reach.
     """
     app = create_app()
-    app.run(debug=True, port=8080)
+    app.run(port=_PORT)
