@@ -563,7 +563,7 @@ class Kernel:
         self._boot_log.append(f"[OK] /bin ({len(DEMO_PROGRAMS)} programs)")
 
     def _boot_io_subsystem(self) -> None:
-        """Initialize I/O subsystem: devices, networking, interrupts.
+        """Initialise I/O subsystem: devices, networking, interrupts.
 
         Called during boot after user manager and environment are ready.
 
@@ -1949,7 +1949,7 @@ class Kernel:
         if quantum is not None and self._ticks_since_dispatch >= quantum:
             self._ticks_since_dispatch = 0
             self._preemption_pending = True
-            # Honor the preemption: return the running process (if any) to
+            # Honour the preemption: return the running process (if any) to
             # the ready queue so the next dispatch picks someone else.
             if self._scheduler.current is not None:
                 self._scheduler.preempt()
@@ -2578,7 +2578,7 @@ class Kernel:
             del self._strace_log[: len(self._strace_log) - _MAX_STRACE_ENTRIES]
 
     def _sanitize_value(self, value: Any) -> str:  # noqa: PLR0911
-        """Sanitize a value for strace display.
+        """Sanitise a value for strace display.
 
         Callable → ``<callable>``, long strings truncated, bytes →
         ``<N bytes>``, long lists/dicts truncated.
@@ -2602,7 +2602,7 @@ class Kernel:
         return str(value)
 
     def _sanitize_sequence(self, items: list[Any], open_br: str, close_br: str) -> str:
-        """Sanitize a list for strace display, truncating if long."""
+        """Sanitise a list for strace display, truncating if long."""
         if len(items) > _STRACE_MAX_LIST_ITEMS:
             shown = ", ".join(self._sanitize_value(v) for v in items[:_STRACE_MAX_LIST_ITEMS])
             return f"{open_br}{shown}, ...{close_br}"
@@ -2610,7 +2610,7 @@ class Kernel:
         return f"{open_br}{shown}{close_br}"
 
     def _sanitize_dict(self, mapping: dict[Any, Any]) -> str:
-        """Sanitize a dict for strace display, truncating if large."""
+        """Sanitise a dict for strace display, truncating if large."""
         entries = list(mapping.items())
         if len(entries) > _STRACE_MAX_LIST_ITEMS:
             shown = ", ".join(
@@ -2663,7 +2663,7 @@ class Kernel:
                 return result
             return dispatch_syscall(self, number, **kwargs)
 
-    # -- Synchronization delegation ------------------------------------------
+    # -- Synchronisation delegation ------------------------------------------
 
     def create_mutex(self, name: str) -> Mutex:
         """Create a named mutex via the sync manager.
@@ -3578,7 +3578,7 @@ class Kernel:
         self._cluster_kernel_id = None
 
     def _require_cluster(self) -> Cluster:
-        """Return the cluster, raising if not initialized."""
+        """Return the cluster, raising if not initialised."""
         self._require_running()
         if self._cluster is None:
             msg = "No cluster initialized — use cluster_create() first"

@@ -1,6 +1,6 @@
-"""Tests for the synchronization module.
+"""Tests for the synchronisation module.
 
-Synchronization primitives coordinate access to shared resources among
+Synchronisation primitives coordinate access to shared resources among
 concurrent threads and processes.  A Mutex provides mutual exclusion
 (one holder at a time), a Semaphore limits concurrent access to N,
 a Condition Variable lets threads wait until notified, and a
@@ -501,7 +501,7 @@ class TestSyncManager:
 
 
 class TestKernelSync:
-    """Verify the kernel's synchronization manager integration."""
+    """Verify the kernel's synchronisation manager integration."""
 
     def test_sync_manager_available_after_boot(self) -> None:
         """The sync manager should be accessible after boot."""

@@ -548,10 +548,10 @@ class FileSystem:
             del self._inodes[inode.inode_number]
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the filesystem to a dictionary.
+        """Serialise the filesystem to a dictionary.
 
         File data is base64-encoded so binary content survives JSON
-        serialization.  In real filesystems, the on-disk format is
+        serialisation.  In real filesystems, the on-disk format is
         a binary superblock + inode table + data blocks.  Our JSON
         format is the teaching equivalent.
         """
@@ -568,10 +568,10 @@ class FileSystem:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> FileSystem:
-        """Deserialize a filesystem from a dictionary.
+        """Deserialise a filesystem from a dictionary.
 
         Reconstructs the inode table and root reference from the
-        serialized format produced by ``to_dict()``.
+        serialised format produced by ``to_dict()``.
         """
         fs = object.__new__(cls)
         fs._root_ino = data["root_ino"]  # noqa: SLF001 -- same-class alternate constructor

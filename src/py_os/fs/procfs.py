@@ -304,7 +304,7 @@ class ProcFilesystem:
         """Dispatch a per-process file read.
 
         Raises:
-            ProcError: If the subfile is not recognized.
+            ProcError: If the subfile is not recognised.
 
         """
         match subfile:

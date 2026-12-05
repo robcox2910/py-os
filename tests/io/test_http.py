@@ -108,7 +108,7 @@ class TestHttpEnumsAndDataclasses:
 
 
 class TestFormatParseRequest:
-    """Verify HTTP request serialization and parsing."""
+    """Verify HTTP request serialisation and parsing."""
 
     def test_format_get_request(self) -> None:
         """format_request produces correct wire format for a GET request."""
@@ -170,7 +170,7 @@ class TestFormatParseRequest:
 
 
 class TestFormatParseResponse:
-    """Verify HTTP response serialization and parsing."""
+    """Verify HTTP response serialisation and parsing."""
 
     def test_format_200_response(self) -> None:
         """format_response produces correct wire format for 200 OK."""

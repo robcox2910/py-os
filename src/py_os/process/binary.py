@@ -43,7 +43,7 @@ class BinaryLoaderError(Exception):
 PYBIN_MAGIC = b"PYBN"
 PYBIN_VERSION = 1
 
-# Type tags for serialized arguments
+# Type tags for serialised arguments
 _ARG_TYPE_INT = 0
 _ARG_TYPE_STRING = 1
 
@@ -87,7 +87,7 @@ class BinaryBuilder:
     """Fluent API to create PyBin programs.
 
     Chain method calls to build a program, then call ``.build()``
-    to serialize it into the binary format::
+    to serialise it into the binary format::
 
         data = BinaryBuilder("hello").print("Hello from PyBin!").halt().build()
     """
@@ -138,7 +138,7 @@ class BinaryBuilder:
         return self
 
     def build(self) -> bytes:
-        """Serialize the program into PyBin binary format.
+        """Serialise the program into PyBin binary format.
 
         Layout (little-endian):
         - 4 bytes: magic (b"PYBN")

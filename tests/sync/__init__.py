@@ -1,1 +1,1 @@
-"""Tests for the synchronization subsystem."""
+"""Tests for the synchronisation subsystem."""

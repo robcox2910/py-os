@@ -82,53 +82,53 @@ class TestBinaryBuilder:
 
 
 class TestBinaryBuilderInstructions:
-    """Verify each opcode serializes correctly."""
+    """Verify each opcode serialises correctly."""
 
     def test_print_instruction(self) -> None:
-        """PRINT instruction serializes with a string argument."""
+        """PRINT instruction serialises with a string argument."""
         data = BinaryBuilder("test").print("hi").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.PRINT
         assert instructions[0].args == ("hi",)
 
     def test_set_instruction(self) -> None:
-        """SET instruction serializes with a variable name and int value."""
+        """SET instruction serialises with a variable name and int value."""
         data = BinaryBuilder("test").set("x", 42).halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.SET
 
     def test_add_instruction(self) -> None:
-        """ADD instruction serializes with three variable names."""
+        """ADD instruction serialises with three variable names."""
         data = BinaryBuilder("test").add("c", "a", "b").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.ADD
 
     def test_sub_instruction(self) -> None:
-        """SUB instruction serializes correctly."""
+        """SUB instruction serialises correctly."""
         data = BinaryBuilder("test").sub("c", "a", "b").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.SUB
 
     def test_load_instruction(self) -> None:
-        """LOAD instruction serializes with variable and string value."""
+        """LOAD instruction serialises with variable and string value."""
         data = BinaryBuilder("test").load("msg", "hello").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.LOAD
 
     def test_concat_instruction(self) -> None:
-        """CONCAT instruction serializes with three variable names."""
+        """CONCAT instruction serialises with three variable names."""
         data = BinaryBuilder("test").concat("c", "a", "b").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.CONCAT
 
     def test_loop_instruction(self) -> None:
-        """LOOP instruction serializes with a count argument."""
+        """LOOP instruction serialises with a count argument."""
         data = BinaryBuilder("test").loop(3).halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.LOOP
 
     def test_halt_instruction(self) -> None:
-        """HALT instruction serializes with no arguments."""
+        """HALT instruction serialises with no arguments."""
         data = BinaryBuilder("test").halt().build()
         _header, instructions = BinaryLoader.parse(data)
         assert instructions[0].opcode is Opcode.HALT

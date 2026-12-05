@@ -4,15 +4,15 @@ Real filesystems write their data structures (superblock, inode table,
 data blocks) to a storage medium so files survive reboots.  Common
 on-disk formats include ext4, NTFS, APFS, and Btrfs.
 
-Our persistence layer serializes the in-memory filesystem to **JSON**
+Our persistence layer serialises the in-memory filesystem to **JSON**
 and restores it on load.  This is a simplified analogue:
 
     - ``dump_filesystem(fs, path)`` — save to a file (like ``sync`` or unmount).
     - ``load_filesystem(path)`` — restore from a file (like ``mount``).
 
 Key concepts:
-    - **Serialization** — converting in-memory structures to a storable format.
-    - **Deserialization** — reconstructing structures from stored data.
+    - **Serialisation** — converting in-memory structures to a storable format.
+    - **Deserialisation** — reconstructing structures from stored data.
     - **Base64 encoding** — binary file data is encoded as ASCII text for JSON.
     - **Journaling** — log operations before applying them, so a crash
       mid-write doesn't corrupt data.  See ``fs/journal.py``.

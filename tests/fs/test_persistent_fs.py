@@ -5,10 +5,10 @@ When you power off and reboot, your files are still there because the
 filesystem wrote its data structures (inodes, directory entries, file
 data) to the disk.
 
-Our persistence layer serializes the in-memory filesystem to JSON and
+Our persistence layer serialises the in-memory filesystem to JSON and
 restores it on load.  This teaches:
-    - **Serialization** — converting in-memory structures to a storable format.
-    - **Deserialization** — reconstructing in-memory structures from stored data.
+    - **Serialisation** — converting in-memory structures to a storable format.
+    - **Deserialisation** — reconstructing in-memory structures from stored data.
     - **Journaling concept** — though we use simple save/load, real
       filesystems (ext4, NTFS) use journals to survive crashes mid-write.
 """
@@ -105,7 +105,7 @@ class TestRoundTrip:
         assert fs2.read("/binary.bin") == binary_data
 
 
-# -- Serialization format ------------------------------------------------------
+# -- Serialisation format ------------------------------------------------------
 
 
 class TestSerializationFormat:
@@ -121,7 +121,7 @@ class TestSerializationFormat:
         assert "inodes" in data
 
     def test_contains_root(self, tmp_path: Path) -> None:
-        """Serialized data should contain the root inode."""
+        """Serialised data should contain the root inode."""
         fs = FileSystem()
         path = tmp_path / "fs.json"
         dump_filesystem(fs, path)
