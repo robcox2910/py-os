@@ -75,8 +75,8 @@ class BasicCommands(ShellBase):
         return ""
 
     def _cmd_echo(self, args: list[str]) -> str:
-        """Echo arguments back as output."""
-        return " ".join(args)
+        """Echo arguments back as output, ending with a newline like Unix ``echo``."""
+        return " ".join(args) + "\n"
 
     def _cmd_source(self, args: list[str]) -> str:
         """Load and execute a script from a file."""

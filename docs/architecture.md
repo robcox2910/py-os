@@ -274,6 +274,7 @@ Every source file and what it implements.
 | `shell/__init__.py` | `Shell` | The command interpreter: combines every command group below with the shell engine |
 | `shell/base.py` | `ShellBase` | The engine: pipes, redirection (`>`, `>>`, `<`, `2>`), scripting (if/else, while/for loops), job control, background execution (`&`), and the dispatch table built from each group's `COMMANDS` |
 | `shell/base.py` | `Redirections` | Parsed I/O redirection operators from a command string |
+| `shell/words.py` | `split_words`, `mask_quoted` | Split a command line into words: quotes group words and are removed, `$VAR` is filled in |
 | `shell/commands/*.py` | `FileCommands`, `ProcessCommands`, `MemoryCommands`, ... | One module per topic (basics, files, users, processes, memory, sync, devices, network, isolation, learn), each with its commands and a `COMMANDS` table |
 | `completer.py` | `Completer` | Context-aware tab completion for commands, subcommands, paths, programs, env vars, signals |
 | `users.py` | `UserManager` | User registry with auto-incrementing UIDs |

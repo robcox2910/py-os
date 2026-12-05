@@ -132,7 +132,9 @@ but it's much easier to read and get right!
 Before the `SYS_LOAD_BINARY` system call loads a binary, it checks that
 the file has **execute permission** (the `x` bit) for the current user.
 Without it, the OS refuses to load the program — even if the file contains
-valid bytecode.
+valid bytecode. The shell's `run /path` command goes through this same
+check, so a file you may read but not execute is refused with
+`Error: Execute permission denied`. (Root is allowed to run anything.)
 
 This is an important security feature. Just because a file *contains*
 instructions doesn't mean you should be allowed to *run* them. Think of

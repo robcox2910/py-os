@@ -49,9 +49,9 @@ class ProcessState(StrEnum):
     TERMINATED = "terminated"
 
 
-# Module-level PID counter. Using itertools.count gives us a thread-safe,
-# monotonically increasing sequence without any global mutable state to
-# manage manually. Each call to next(_pid_counter) yields the next int.
+# Fallback PID counter for a Process made on its own (for example in a
+# test).  A Kernel hands out its own PIDs, so each kernel numbers its
+# processes from 1 no matter how many kernels a Python program creates.
 _pid_counter = count(start=1)
 
 
@@ -72,6 +72,7 @@ class Process:
         name: str,
         priority: int = 0,
         parent_pid: int | None = None,
+        pid: int | None = None,
     ) -> None:
         """Create a new process in the NEW state.
 
@@ -79,9 +80,12 @@ class Process:
             name: Human-readable label (e.g. "shell", "ls").
             priority: Scheduling priority (higher = more important).
             parent_pid: PID of the parent process, if any.
+            pid: The process ID to use.  The kernel passes its own next
+                number; leave it out to take one from a shared fallback
+                counter.
 
         """
-        self._pid: int = next(_pid_counter)
+        self._pid: int = next(_pid_counter) if pid is None else pid
         self._name: str = name
         self._state: ProcessState = ProcessState.NEW
         self._priority: int = priority

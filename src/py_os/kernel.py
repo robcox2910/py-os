@@ -28,6 +28,7 @@ Shutdown sequence (reverse order):
 
 from contextlib import AbstractContextManager, contextmanager, suppress
 from enum import StrEnum
+from itertools import count
 from time import monotonic
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -224,6 +225,9 @@ class Kernel:
         # Boot log — dmesg-style messages from subsystem initialisation
         self._boot_log: list[str] = []
         self._init_pid: int | None = None
+        # PIDs belong to this kernel, so two kernels in one Python program
+        # each start their own numbering at 1 (boot() restarts it).
+        self._pid_counter = count(start=1)
 
         # Strace — syscall tracing for debugging and education
         self._strace_enabled: bool = False
@@ -690,7 +694,8 @@ class Kernel:
         self._boot_log.append("[OK] /proc filesystem")
 
         # 11. Init process — the root of the process tree (like PID 1)
-        init = Process(name="init", priority=0)
+        self._pid_counter = count(start=1)
+        init = Process(name="init", priority=0, pid=next(self._pid_counter))
         init.admit()
         self._scheduler.add(init)
         self._processes[init.pid] = init
@@ -800,7 +805,12 @@ class Kernel:
         if self._scheduler is None:
             _raise_missing_subsystem("scheduler")
 
-        process = Process(name=name, priority=priority, parent_pid=self._init_pid)
+        process = Process(
+            name=name,
+            priority=priority,
+            parent_pid=self._init_pid,
+            pid=next(self._pid_counter),
+        )
         frames = self._memory.allocate(process.pid, num_pages=num_pages)
 
         # Set up virtual memory: map virtual pages 0..N-1 to physical frames
@@ -856,6 +866,7 @@ class Kernel:
             name=f"{parent.name} (fork)",
             priority=parent.priority,
             parent_pid=parent_pid,
+            pid=next(self._pid_counter),
         )
 
         # COW fork: share physical frames instead of copying
@@ -1923,7 +1934,13 @@ class Kernel:
             case RoundRobinPolicy():
                 quantum = policy.quantum
             case MLFQPolicy():
-                quantum = policy.quantums[0]  # Use level-0 quantum
+                # Each level has its own quantum: demoted processes get longer turns.
+                running = self._scheduler.current
+                quantum = (
+                    policy.quantum_for(pid=running.pid)
+                    if running is not None
+                    else policy.quantums[0]
+                )
             case CFSPolicy():
                 quantum = policy.base_slice
             case _:

@@ -7,6 +7,8 @@ from py_os.syscalls import SyscallNumber
 MULTI_TICK_COUNT = 10
 EXPECTED_FIRES = 3
 NEW_INTERVAL = 3
+TIMER_INTERVAL = 5
+MLFQ_DEMOTIONS = 4  # init and "p" each drop two levels
 
 
 class TestKernelTick:
@@ -122,6 +124,28 @@ class TestTimerPreemption:
             assert sched.current is None
             ready_pids = {p.pid for p in sched.cpu_scheduler(0).ready_processes}
             assert running.pid in ready_pids
+
+    def test_mlfq_uses_current_level_quantum(self) -> None:
+        """A demoted MLFQ process gets its level's longer quantum.
+
+        Quanta are 2, 4 and 8 ticks and the timer fires every 5 ticks.
+        Five ticks use up the level-0 and level-1 quanta, so init and "p"
+        are each preempted twice and drop to level 2.  There the quantum
+        is 8, so the next five ticks must not preempt anyone.
+        """
+        kernel = Kernel()
+        kernel.boot()
+        kernel.syscall(SyscallNumber.SYS_SET_SCHEDULER, policy="mlfq", num_levels=3, base_quantum=2)
+        kernel.syscall(SyscallNumber.SYS_CREATE_PROCESS, name="p", num_pages=1)
+
+        for _ in range(MLFQ_DEMOTIONS):
+            kernel.syscall(SyscallNumber.SYS_DISPATCH)
+            result = kernel.syscall(SyscallNumber.SYS_TICK, count=TIMER_INTERVAL)
+            assert result["preempted"] is True
+
+        kernel.syscall(SyscallNumber.SYS_DISPATCH)
+        result = kernel.syscall(SyscallNumber.SYS_TICK, count=TIMER_INTERVAL)
+        assert result["preempted"] is False
 
     def test_fcfs_never_preempts(self) -> None:
         """Non-preemptive policies (FCFS) never report a preemption."""
