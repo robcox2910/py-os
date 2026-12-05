@@ -1,3 +1,8 @@
+---
+title: "A live terminal dashboard for an operating system"
+description: "The PyOS TUI dashboard: a control room in your terminal showing processes, memory, swap and CPUs as they change, built with Textual."
+---
+
 # TUI Dashboard: The Control Room
 
 ## The Control Room Analogy
@@ -65,19 +70,12 @@ pip install "fromscratch-pyos[tui]"
 pyos-tui
 ```
 
-### Keyboard shortcuts
+### Keyboard Shortcuts
 
 | Key | Action |
 |-----|--------|
 | `q` | Quit the dashboard |
 | `r` | Refresh all panels immediately |
-
-## Where to Go Next
-
-- [The Shell](shell.md) -- The regular command-line interface
-- [Processes](processes.md) -- Understanding what the process table shows
-- [Memory](memory.md) -- Understanding the memory bar and swap panel
-- [Web UI](web-ui.md) -- The browser-based alternative
 
 ## Key Terms
 
@@ -87,3 +85,13 @@ pyos-tui
 | **Dashboard** | A single screen that shows many pieces of information at once |
 | **Widget** | One panel inside the dashboard (e.g. the process table or memory bar) |
 | **Textual** | The Python library that powers the TUI dashboard |
+
+## What's Next
+
+Next in the menu is [Web UI](web-ui.md): how to use PyOS from a web browser.
+
+Other pages that connect to this one:
+
+- [The Shell](shell.md) -- The regular command-line interface
+- [Processes](processes.md) -- Understanding what the process table shows
+- [Memory](memory.md) -- Understanding the memory bar and swap panel

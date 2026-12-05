@@ -1,3 +1,8 @@
+---
+title: "How programs are loaded: binaries and the loader"
+description: "What a binary file is and how an operating system checks and loads one before running it, explained simply with a working loader in Python."
+---
+
 # Binary Programs and the Loader
 
 ## What Is a Binary?
@@ -190,12 +195,6 @@ Our PyBin format is a miniature version of the same idea. By understanding
 it, you're learning the fundamentals of how *all* programs get loaded and
 executed on *every* operating system.
 
-## Where to Go Next
-
-- [Processes](processes.md) -- How exec replaces a process's code with a new program
-- [Filesystem](filesystem.md) -- Where binaries live on disk
-- [The Shell](shell.md) -- The `compile` and `run` commands
-
 ## Key Terms
 
 | Term | Definition |
@@ -207,3 +206,13 @@ executed on *every* operating system.
 | **Entry point** | The memory address (or function name) where execution begins |
 | **exec** | The system call that replaces a process's code with a new program |
 | **Compiler** | A tool that turns human-readable source code into a binary |
+
+## What's Next
+
+Next in the menu is [Containers](containers.md): how a group of processes gets its own private view of the system.
+
+Other pages that connect to this one:
+
+- [Processes](processes.md) -- How exec replaces a process's code with a new program
+- [Filesystem](filesystem.md) -- Where binaries live on disk
+- [The Shell](shell.md) -- The `compile` and `run` commands

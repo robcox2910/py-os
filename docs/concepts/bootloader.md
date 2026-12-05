@@ -1,3 +1,8 @@
+---
+title: "How a computer boots: from power button to prompt"
+description: "What happens between pressing the power button and seeing a prompt: firmware, bootloader and kernel start-up, explained simply in Python."
+---
+
 # The Boot Chain
 
 When you press the power button on a real computer, quite a lot happens before
@@ -97,7 +102,7 @@ contains:
 
 ## 4. Kernel Boot
 
-With the kernel image loaded, the kernel itself takes over. It initializes
+With the kernel image loaded, the kernel itself takes over. It initialises
 every subsystem in a specific order (because each one depends on the ones
 before it):
 
@@ -143,13 +148,18 @@ In real Unix/Linux:
 - If a process's parent dies, init "adopts" the orphaned children
 - init is the last process to stop during shutdown
 
-In PyOS, the kernel creates init the same way:
+In PyOS, the kernel creates init the same way. This is the excerpt from
+`Kernel.boot()` in `kernel.py`:
 
 ```python
-init = Process(name="init", priority=0)
+self._pid_counter = count(start=1)
+init = Process(name="init", priority=0, pid=next(self._pid_counter))
 init.admit()
-scheduler.add(init)
+self._scheduler.add(init)
 ```
+
+Each kernel keeps its own PID counter and restarts it at 1 when it boots,
+so init is always PID 1, even when one Python program boots several kernels.
 
 Notice that init doesn't allocate memory -- it's a lightweight sentinel that
 just represents the root of the process tree. When you create a new process
@@ -210,9 +220,11 @@ The `Bootloader.boot()` method runs through all four stages:
 You can track which stage the bootloader is in via its `stage` property,
 which returns a `BootStage` enum value.
 
----
+## What's Next
 
-## Where to Go Next
+Next in the menu is [Framebuffer](framebuffer.md): how the screen is stored as a grid of cells you can draw on.
+
+Other pages that connect to this one:
 
 - [Kernel and System Calls](kernel-and-syscalls.md) -- What happens after boot
 - [Processes](processes.md) -- How the OS runs programs (starting from init)

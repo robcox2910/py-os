@@ -38,7 +38,7 @@ off.
 **It is the ONLY thing that can directly touch hardware.** Programs (the
 "students") are never allowed to reach past the kernel and poke at hardware
 themselves. They have to ask the kernel, and the kernel decides whether to
-grant the request. This keeps everything safe and organized.
+grant the request. This keeps everything safe and organised.
 
 **It has a lifecycle.** The kernel is not just "on" or "off." It moves through
 a series of states, like a school that opens in the morning and closes at
@@ -82,7 +82,7 @@ When a school opens in the morning, things happen in a specific order. You
 can't let students in before the teachers arrive, and teachers can't teach
 before their classrooms are set up.
 
-Computers work the same way. When PyOS boots, the kernel initializes each
+Computers work the same way. When PyOS boots, the kernel initialises each
 subsystem one at a time, in a careful order. If you look at the `boot()`
 method in `kernel.py`, you'll see something like this:
 
@@ -129,7 +129,7 @@ The init process is special: it is the **root of the process tree**. Every
 process you create afterwards becomes a child of init. You can read more
 about init in the [Boot Chain](bootloader.md) guide.
 
-### Why does order matter?
+### Why Does Order Matter?
 
 Think about it: you can't unlock the filing cabinets if there aren't any desks
 to put them on (the file system needs memory). You can't let students into
@@ -137,7 +137,7 @@ classrooms that haven't been set up yet (the scheduler needs everything else
 to be ready first). And you want the security cameras rolling *before*
 anything else happens, so you have a record of the entire boot.
 
-### Shutdown is the reverse
+### Shutdown Is the Reverse
 
 When the school day ends, you don't turn off the security cameras first and
 *then* try to get the students out. That would be backwards. Instead:
@@ -165,7 +165,7 @@ opening the filing cabinets, and taking whatever they want. Chaos.
 
 Instead, there is a **front desk**.
 
-### The front desk analogy
+### The Front Desk Analogy
 
 Imagine the principal's office has a front desk with a secretary. Students
 can't walk past the front desk. When they need something, they fill out a
@@ -177,7 +177,7 @@ student.
 In an OS, that front desk is the **system call interface** (or "syscall
 interface" for short). In PyOS, it lives in `syscalls.py`.
 
-### How it works in PyOS
+### How It Works in PyOS
 
 Every request a program can make has a **number**. Think of it like a form
 number at the front desk:
@@ -211,7 +211,7 @@ If something goes wrong, the program gets back a `SyscallError` -- a
 friendly error message, never the raw internal details of how the kernel
 works.
 
-### The full list of syscall numbers
+### The Full List of Syscall Numbers
 
 Here is every syscall number in PyOS, grouped by what they do:
 
@@ -236,7 +236,7 @@ Here is every syscall number in PyOS, grouped by what they do:
 | 90      | Deadlock detection |
 | 91-93   | Deadlock prevention (resource ordering) |
 | 100-101 | Run programs (load and execute) |
-| 110-119, 122-125 | Synchronization (mutexes, semaphores, conditions, reader-writer locks) |
+| 110-119, 122-125 | Synchronisation (mutexes, semaphores, conditions, reader-writer locks) |
 | 120-121 | Scheduler operations (switch policy, MLFQ boost) |
 | 130-133 | Journal operations (status, checkpoint, recover, crash) |
 | 140-146 | Shared memory IPC (create, attach, detach, destroy, write, read, list) |
@@ -261,11 +261,11 @@ The numbers are grouped, with gaps between groups, so related calls sit
 together. The full list is the `SyscallNumber` enum (a named list of
 constants) in `syscalls.py`.
 
-You don't need to memorize these. The important thing is that every single
+You don't need to memorise these. The important thing is that every single
 operation a program can ask for has a number, and every single request goes
 through the same front desk.
 
-### What a syscall handler looks like
+### What a Syscall Handler Looks Like
 
 Here is a simplified version of the "who am I?" handler from `syscalls.py`
 (the real one also checks that the user manager and the user exist):
@@ -300,7 +300,7 @@ mistakes in one place. If a program asks to read a file that doesn't exist,
 the syscall layer catches that and returns a clean error instead of crashing
 the entire OS.
 
-**Privacy.** Students don't need to know how the filing cabinets are organized
+**Privacy.** Students don't need to know how the filing cabinets are organised
 inside the office. They just fill out a form and get a result. Similarly,
 programs don't need to know how the file system stores data internally. This
 means the kernel team can completely rewrite the file system, and as long as
@@ -364,7 +364,7 @@ close(3) = 0
 PyOS has its own strace. When you turn it on, every syscall gets recorded:
 the syscall name, the arguments, and what came back (or if there was an error).
 
-### Using strace in the shell
+### Using strace in the Shell
 
 ```
 root@pyos $ strace on
@@ -392,7 +392,7 @@ Other strace commands:
 - `strace clear` -- wipe the log and start fresh
 - `strace demo` -- a guided walkthrough that shows strace in action
 
-### Why is strace useful?
+### Why Is strace Useful?
 
 When something goes wrong and you can't figure out why, strace shows you
 exactly what happened step by step. Did a file not exist? Did a permission
@@ -402,7 +402,7 @@ It's also a fantastic learning tool. If you're curious what `ls` actually does
 behind the scenes, just turn on strace and watch. You'll see every syscall
 the shell makes to produce the output.
 
-### How it works inside the kernel
+### How It Works Inside the Kernel
 
 The kernel's `syscall()` method is the single gateway for all requests. When
 strace is enabled, the kernel wraps each syscall dispatch: it calls the
@@ -415,7 +415,7 @@ syscall are excluded from tracing to avoid infinite loops and noise (if we
 traced the tracing commands themselves, they'd endlessly trace each other --
 like pointing two mirrors at each other!).
 
-### Strace syscall numbers
+### Strace Syscall Numbers
 
 | Number | Name | What it does |
 |--------|------|-------------|
@@ -449,7 +449,7 @@ filesystem structures. The only way to do any of those things is to make a
 **system call**, which temporarily switches the CPU to ring 0, runs the
 handler, and switches back.
 
-### How PyOS enforces this
+### How PyOS Enforces This
 
 PyOS has an `ExecutionMode` enum with two values:
 
@@ -509,7 +509,7 @@ with self._kernel_mode():
     result = dispatch_syscall(self, number, **kwargs)
 ```
 
-### Why bother?
+### Why Bother?
 
 Without this enforcement, nothing stops a programmer from writing
 `kernel.filesystem.create_file(...)` directly in the shell. It works, but
@@ -524,7 +524,7 @@ wrapping that the syscall layer provides. With mode enforcement turned on:
   boundary in hardware. PyOS enforces it in software, but the principle is
   the same.
 
-### Kernel-mode helper syscalls
+### Kernel-Mode Helper Syscalls
 
 To replace every direct kernel access in the shell, PyOS added 14 new
 syscalls in the 190-203 range:
@@ -546,14 +546,15 @@ syscalls in the 190-203 range:
 | 202 | SYS_PROCESS_INFO | Get details about a single process |
 | 203 | SYS_STRACE_STATUS | Check whether strace is currently enabled |
 
----
+## What's Next
 
-## Where to Go Next
+Next in the menu is [The Shell](shell.md): how the commands you type become system calls.
+
+Other pages that connect to this one:
 
 - [What Is an Operating System?](what-is-an-os.md) -- Start here if you haven't already
 - [Processes](processes.md) -- How the OS runs programs and shares the processor
 - [Memory](memory.md) -- How the OS hands out and protects memory
-- [Filesystem](filesystem.md) -- How files and folders are organized and stored
-- [The Shell](shell.md) -- Your command-line interface to the OS
+- [Filesystem](filesystem.md) -- How files and folders are organised and stored
 - [Devices and Networking](devices-and-networking.md) -- How the OS talks to hardware and the internet
 - [Users and Safety](users-and-safety.md) -- How the OS keeps users and their data separate

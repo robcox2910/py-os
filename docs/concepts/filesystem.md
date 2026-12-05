@@ -286,13 +286,13 @@ can rebuild it later. That's what `fs/persistence.py` does.
 
 Imagine taking a photograph of every single drawer and every single paper in
 your filing cabinet. You write down what's in each drawer, what each paper
-says, and how everything is organized. Then you save all those photographs in a
+says, and how everything is organised. Then you save all those photographs in a
 safe place.
 
 When the power comes back on, you look at the photographs and carefully rebuild
 the entire cabinet from scratch. That process of taking the photograph is called
-**serialization** (turning the live data into a storable format). Rebuilding the
-cabinet from the photograph is called **deserialization** (turning the stored
+**serialisation** (turning the live data into a storable format). Rebuilding the
+cabinet from the photograph is called **deserialisation** (turning the stored
 format back into live data).
 
 ### JSON: Our "Photograph" Format
@@ -620,7 +620,7 @@ shell:
 
 And when you shut down PyOS and save your work:
 
-7. `dump_filesystem()` serializes every inode into JSON (with Base64 for binary
+7. `dump_filesystem()` serialises every inode into JSON (with Base64 for binary
    data) and writes it to a file on your real hard drive.
 8. Next time you boot PyOS, `load_filesystem()` reads that JSON file and
    reconstructs the entire filing cabinet in memory.
@@ -632,7 +632,7 @@ across reboots.
 
 | Term              | Plain English                                                  |
 |-------------------|----------------------------------------------------------------|
-| **Filesystem**    | The system that organizes and manages files and folders         |
+| **Filesystem**    | The system that organises and manages files and folders         |
 | **Inode**         | An index card with metadata about a file or directory           |
 | **Directory**     | A folder -- an inode whose "data" is a list of names and inode numbers |
 | **Path resolution** | Walking a path like `/a/b/c` step by step to find the target |
@@ -644,8 +644,8 @@ across reboots.
 | **Link count**    | How many names point to an inode; file is freed when it hits zero |
 | **Dangling symlink** | A symlink whose target doesn't exist (yet)                  |
 | **Symlink loop**  | Circular symlinks (A→B→A); caught by MAX_SYMLINK_DEPTH        |
-| **Serialization** | Converting live data into a storable format (like taking a photo) |
-| **Deserialization** | Rebuilding live data from a stored format (like rebuilding from a photo) |
+| **Serialisation** | Converting live data into a storable format (like taking a photo) |
+| **Deserialisation** | Rebuilding live data from a stored format (like rebuilding from a photo) |
 | **Base64**        | A way to encode binary data as safe text characters            |
 | **JSON**          | A human-readable text format for structured data               |
 | **Journaling**    | Writing a plan before doing work, so crashes don't cause corruption |
@@ -671,7 +671,7 @@ automatically from the school's current records. A new student arrives?
 Their name instantly appears on the board. A student leaves? Their entry
 vanishes.
 
-### What's inside /proc?
+### What's Inside /proc?
 
 ```
 /proc/
@@ -691,7 +691,7 @@ vanishes.
     └── sched
 ```
 
-### How to use it
+### How to Use It
 
 You use the same commands you already know! `cat` and `ls` automatically
 detect `/proc` paths and route to the virtual filesystem instead of the
@@ -707,7 +707,7 @@ cat /proc/42/status -- see process 42's details
 cat /proc/42/sched  -- see process 42's timing (wait, CPU, response time)
 ```
 
-### Why does this exist?
+### Why Does This Exist?
 
 In real Linux, tools like `ps`, `top`, and `free` don't have special
 access to the kernel. They're just ordinary programs that read files from
@@ -715,7 +715,7 @@ access to the kernel. They're just ordinary programs that read files from
 every kind of system information, the kernel just makes it look like files.
 If you know how to read a file, you know how to inspect the entire system.
 
-### Virtual vs real files
+### Virtual vs Real Files
 
 | Property     | Real files (`/data/report.txt`) | Virtual files (`/proc/meminfo`) |
 |-------------|--------------------------------|-------------------------------|
@@ -730,9 +730,11 @@ If you know how to read a file, you know how to inspect the entire system.
 | **/proc** | The virtual filesystem that exposes kernel state as readable files |
 | **/proc/self** | A shortcut that always points to whatever process is currently running |
 
-## Where to Go Next
+## What's Next
 
-- [The Kernel](kernel-and-syscalls.md) -- How the kernel routes your filesystem
-  requests through syscalls
+Next in the menu is [The Kernel](kernel-and-syscalls.md): the core of the OS, and how programs ask it for help with system calls.
+
+Other pages that connect to this one:
+
 - [Processes](processes.md) -- How the OS runs programs that read and write files
 - [Memory](memory.md) -- How the OS gives programs space to work with file data

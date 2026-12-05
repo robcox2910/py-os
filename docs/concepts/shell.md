@@ -70,7 +70,7 @@ Want to add a brand new command to PyOS? Write a method that does the thing,
 then add one line to its group's `COMMANDS` table. That's it. No long chain of
 `if`/`elif`/`else` -- just a clean dictionary lookup.
 
-Here are the commands grouped by what they do. You don't need to memorize them
+Here are the commands grouped by what they do. You don't need to memorise them
 -- just know they exist so you can come back and look them up.
 
 **Files** -- working with files and directories:
@@ -122,7 +122,7 @@ Here are the commands grouped by what they do. You don't need to memorize them
 | `dmesg`   | Display the kernel boot log |
 | `exit`    | Shut down the kernel and leave the shell |
 
-**Synchronization** -- managing shared resources:
+**Synchronisation** -- managing shared resources:
 
 | Command     | What it does |
 |-------------|-------------|
@@ -261,7 +261,7 @@ Think of it like mail. Normally, when a command finishes, it hands you the
 result directly -- like someone handing you a letter. Redirection says "don't
 hand it to me, put it in that mailbox over there instead."
 
-### Output redirection (`>`)
+### Output Redirection (`>`)
 
 The `>` operator takes a command's output and writes it into a file:
 
@@ -278,7 +278,7 @@ If the file doesn't exist, `>` creates it. If it already exists, `>` **erases
 everything in it** and writes the new content. It's like ripping out all the
 pages of a notebook and starting fresh.
 
-### Append redirection (`>>`)
+### Append Redirection (`>>`)
 
 What if you don't want to erase the file? Use `>>` to **add** to the end:
 
@@ -300,7 +300,7 @@ Think of `>>` as "keep writing where I left off" and `>` as "start a brand new
 page." If you're building a log file where you want to add entries over time,
 `>>` is what you want.
 
-### Input redirection (`<`)
+### Input Redirection (`<`)
 
 The `<` operator goes the other direction. Instead of redirecting output, it
 redirects **input** -- it feeds the contents of a file into a command. First
@@ -331,7 +331,7 @@ grep apple < /fruits.txt > /results.txt
 That reads from `/fruits.txt`, filters for lines containing "apple", and writes
 the matching lines into `/results.txt`.
 
-### Error redirection (`2>`)
+### Error Redirection (`2>`)
 
 Sometimes a command fails. When that happens, the shell produces an **error
 message** instead of normal output. The `2>` operator captures those error
@@ -360,7 +360,7 @@ channel 2 is "standard error" (stderr). So `2>` literally means "redirect
 channel 2." PyOS simulates this by looking at whether the output string starts
 with "Error:" -- if it does, it's treated as stderr.
 
-### Redirection and pipes together
+### Redirection and Pipes Together
 
 You can combine redirection with pipes. Redirection applies to whatever stage
 it appears in:
@@ -377,7 +377,7 @@ If you try `echo hello > /out.txt &`, you'll get an error. This keeps things
 simple -- the interaction between backgrounding and file I/O adds complexity
 that belongs in a later feature.
 
-### All redirection operators
+### All Redirection Operators
 
 | Operator | What it does |
 |----------|-------------|
@@ -402,7 +402,7 @@ wouldn't write a separate instruction for each card -- you'd say "keep doing
 this until the stack is empty" or "do this for every card in the pile." That's
 what loops do in a script: they repeat a block of commands automatically.
 
-### While loops
+### While Loops
 
 A while loop is like a traffic light. Keep going as long as the light is green.
 The moment it turns red, stop.
@@ -433,7 +433,7 @@ in the condition, it picks up the latest value of that variable every time
 around the loop. This is how you can change a variable inside the body and have
 the condition notice.
 
-### For loops
+### For Loops
 
 A for loop is like taking attendance at school. The teacher has a list of names,
 and for each name on the list, they call it out and mark it down.
@@ -509,7 +509,7 @@ You can also put a while loop inside a for loop, an if inside a while, or any
 combination. The shell handles nesting by running each inner block as its own
 mini-script -- the same technique that makes the whole scripting engine work.
 
-### Safety net
+### Safety Net
 
 What if you accidentally write a while loop whose condition never fails?
 
@@ -526,7 +526,7 @@ have a built-in safety limit: **1,000 iterations**. If a loop hits this limit,
 it stops and reports `Error: loop exceeded 1000 iterations limit`. This prevents your scripts from running away and
 freezing the system.
 
-### All loop commands
+### All Loop Commands
 
 | Syntax | What it does |
 |--------|-------------|
@@ -620,7 +620,7 @@ The [kernel](kernel-and-syscalls.md) knows about processes, but it doesn't
 know or care which ones you consider "background jobs." The shell keeps its own
 list.
 
-### The `&` operator
+### The `&` Operator
 
 Adding `&` to the end of a `run` command is like telling the kitchen "bring it
 when it's ready, I don't need to watch you cook." The program runs, but instead
@@ -650,7 +650,7 @@ backgrounding them doesn't make sense -- they just run normally.
 One limitation: you can't combine pipes with `&` (like `ls / | grep txt &`).
 Real shells can do this, but it adds complexity that we'll save for later.
 
-### Retrieving output
+### Retrieving Output
 
 Once a job is running in the background, you have two ways to get its output:
 
@@ -697,7 +697,7 @@ home). `waitjob` is a **shell-level** command -- it retrieves output from a
 background job you started with `&`. Keeping them separate helps reinforce
 where each concept lives in the OS layers.
 
-### All job commands
+### All Job Commands
 
 | Command | What it does |
 |---------|-------------|
@@ -858,5 +858,10 @@ If the kernel is the engine of a car, the shell is the steering wheel, the
 pedals, and the dashboard. You don't need to understand every piston and valve
 to drive somewhere, but it sure helps to know what all those controls do.
 
-Next up, you might want to read about [the kernel](kernel-and-syscalls.md) to
-see what happens on the other side of those system calls.
+## What's Next
+
+Next in the menu is [Users and Safety](users-and-safety.md): how the OS keeps users apart, stops runaway programs and avoids deadlocks.
+
+Other pages that connect to this one:
+
+- [The Kernel](kernel-and-syscalls.md) -- What happens on the other side of those system calls

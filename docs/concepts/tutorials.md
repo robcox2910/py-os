@@ -1,3 +1,8 @@
+---
+title: "Interactive operating system tutorials"
+description: "Guided lessons inside the PyOS shell that teach processes, memory, scheduling and more by running real commands step by step."
+---
+
 # Interactive Tutorials
 
 ## What Are Tutorials?
@@ -42,11 +47,11 @@ are watching the real operating system in action.
 
 From the PyOS shell, use the `learn` command:
 
-```
-root@pyos $ learn              # list all available lessons
-root@pyos $ learn processes    # run the processes lesson
-root@pyos $ learn all          # run every lesson in order
-```
+| You type | What happens |
+|----------|--------------|
+| `learn` | List all available lessons |
+| `learn processes` | Run the processes lesson |
+| `learn all` | Run every lesson in order |
 
 Tab completion works too -- type `learn p` and press Tab to complete
 `processes`.
@@ -58,7 +63,11 @@ another. Tutorials bridge that gap by letting you see concepts in
 action without needing to write any code yourself. They are a great
 starting point before you explore the shell commands on your own.
 
-## Where to Go Next
+## What's Next
+
+Next in the menu is [TUI Dashboard](tui.md): a live dashboard in your terminal that shows the OS at work.
+
+Other pages that connect to this one:
 
 - [What Is an OS?](what-is-an-os.md) -- Start here if you haven't already
 - [The Shell](shell.md) -- All the commands you can type after the tutorials

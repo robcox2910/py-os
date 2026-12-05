@@ -1,3 +1,8 @@
+---
+title: "How TCP works: reliable delivery explained"
+description: "How TCP gets data across complete and in order: the three-way handshake, acknowledgements, retransmission and flow control, explained simply in Python."
+---
+
 # TCP: Reliable Delivery
 
 Imagine sending a jigsaw puzzle to a friend through the post. You cannot fit the whole puzzle in one envelope, so you split it into numbered pieces and send each piece in its own envelope. Your friend checks the numbers, puts the pieces in order, and tells you which ones arrived safely. If any go missing, you send them again. That is TCP.
@@ -213,12 +218,6 @@ Or run the built-in demo:
 tcp demo
 ```
 
-## Where to Go Next
-
-- [Interrupts and Timers](interrupts.md) -- How hardware events get the CPU's attention
-- [Devices and Networking](devices-and-networking.md) -- Sockets, DNS, and HTTP
-- [The Shell](shell.md) -- The `tcp` shell commands for hands-on experimentation
-
 ## Key Terms
 
 | Term | Definition |
@@ -233,3 +232,13 @@ tcp demo
 | **AIMD** | Additive Increase / Multiplicative Decrease -- grow the window slowly, cut it in half on loss |
 | **Retransmission** | Resending a segment that was lost or not acknowledged in time |
 | **FIN** | A flag that says "I'm done sending data" -- used to close a connection gracefully |
+
+## What's Next
+
+Next in the menu is [Inter-Machine Networking](inter-machine-networking.md): how several simulated computers send messages to each other.
+
+Other pages that connect to this one:
+
+- [Interrupts and Timers](interrupts.md) -- How hardware events get the CPU's attention
+- [Devices and Networking](devices-and-networking.md) -- Sockets, DNS, and HTTP
+- [The Shell](shell.md) -- The `tcp` shell commands for hands-on experimentation

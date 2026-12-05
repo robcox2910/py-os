@@ -1,3 +1,8 @@
+---
+title: "What is a framebuffer? A screen made of cells"
+description: "How a framebuffer stores what appears on screen as a grid of character cells, and how to draw text and shapes on it, explained simply in Python."
+---
+
 # Framebuffer: The Screen Inside the Computer
 
 ## The Whiteboard Analogy
@@ -94,12 +99,6 @@ fb clear        # Wipe the screen
 fb demo         # Draw a demo pattern with borders and text
 ```
 
-## Where to Go Next
-
-- [Devices and Networking](devices-and-networking.md) -- How the OS talks to hardware
-- [The Shell](shell.md) -- The command-line interface to the OS
-- [Memory](memory.md) -- How the OS manages RAM (the framebuffer lives in memory!)
-
 ## Key Terms
 
 | Term | Definition |
@@ -108,3 +107,13 @@ fb demo         # Draw a demo pattern with borders and text
 | **Pixel** | The smallest dot on a screen -- PyOS's framebuffer stores one character in each cell instead |
 | **Resolution** | The width and height of the screen in pixels (e.g. 80x24) |
 | **Rendering** | Drawing shapes and text into the framebuffer so they appear on screen |
+
+## What's Next
+
+Next in the menu is [Interactive Tutorials](tutorials.md): guided lessons you can run inside the PyOS shell.
+
+Other pages that connect to this one:
+
+- [Devices and Networking](devices-and-networking.md) -- How the OS talks to hardware
+- [The Shell](shell.md) -- The command-line interface to the OS
+- [Memory](memory.md) -- How the OS manages RAM (the framebuffer lives in memory!)

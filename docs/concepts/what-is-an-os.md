@@ -118,7 +118,7 @@ processor, and make sure they don't interfere with each other.
 The OS hands out chunks of memory to each process and makes sure no process
 accidentally (or sneakily) reads another process's data.
 
-**Filesystem** -- This is how the OS organizes files and folders on your hard
+**Filesystem** -- This is how the OS organises files and folders on your hard
 drive. It keeps track of where every file lives, what's inside it, and who's
 allowed to read or change it.
 
@@ -139,29 +139,28 @@ into something useful.
 keeps track of who is who, what they're allowed to do, and makes sure one
 user can't mess with another user's files or processes.
 
-## Where to Go Next
+## What's Next
 
-Pick whatever sounds most interesting to you. There's no wrong order -- each
-topic stands on its own.
+Next in the menu is [Processes](processes.md): how the OS runs programs and gives each one a turn on the CPU.
 
-- [Processes](processes.md) -- How the OS runs programs and shares the processor
-- [Memory](memory.md) -- How the OS hands out and protects memory
-- [Filesystem](filesystem.md) -- How files and folders are organized and stored
-- [The Kernel](kernel-and-syscalls.md) -- The core of the OS and how programs talk to it
-- [The Shell](shell.md) -- Your command-line interface to the OS
-- [Devices and Networking](devices-and-networking.md) -- How the OS talks to hardware and the internet
-- [Users and Safety](users-and-safety.md) -- How the OS keeps users and their data separate
-- [Synchronization](synchronization.md) -- How threads share resources without stepping on each other
-- [The Boot Chain](bootloader.md) -- What happens between pressing the power button and seeing a prompt
-- [Interrupts and Timers](interrupts.md) -- How hardware devices get the CPU's attention
-- [TCP: Reliable Delivery](tcp.md) -- How TCP guarantees data arrives complete and in order
-- [Framebuffer](framebuffer.md) -- Drawing pixels and shapes on a virtual screen
-- [TUI Dashboard](tui.md) -- A live terminal dashboard for watching OS internals
-- [Permissions](permissions.md) -- File ownership, groups, and access control lists
-- [Binary Loader](binary-loader.md) -- Loading and running programs
-- [Containers](containers.md) -- Lightweight process isolation with namespaces
-- [Inter-Machine Networking](inter-machine-networking.md) -- Connecting multiple kernels over a virtual network
-- [Interactive Tutorials](tutorials.md) -- Guided lessons that teach OS concepts hands-on
-- [Web UI](web-ui.md) -- Run PyOS from your browser instead of the terminal
+The concept pages build on each other, so they work best in this order:
 
-Happy exploring!
+1. [Processes](processes.md): how the OS runs programs and gives each one a turn on the CPU
+2. [Memory](memory.md): how the OS hands out memory and keeps each program's memory private
+3. [Filesystem](filesystem.md): how files and folders are organised and kept safe on disk
+4. [The Kernel](kernel-and-syscalls.md): the core of the OS, and how programs ask it for help with system calls
+5. [The Shell](shell.md): how the commands you type become system calls
+6. [Users and Safety](users-and-safety.md): how the OS keeps users apart, stops runaway programs and avoids deadlocks
+7. [Permissions](permissions.md): who may read, write or run each file
+8. [Synchronisation](synchronization.md): how threads share things without tripping over each other
+9. [Interrupts and Timers](interrupts.md): how hardware gets the CPU's attention, and how a timer makes programs take turns
+10. [Devices and Networking](devices-and-networking.md): how the OS talks to hardware, and how programs talk over a network
+11. [TCP: Reliable Delivery](tcp.md): how TCP makes sure data arrives complete and in order
+12. [Inter-Machine Networking](inter-machine-networking.md): how several simulated computers send messages to each other
+13. [Binary Loader](binary-loader.md): how a program file is checked and loaded before it runs
+14. [Containers](containers.md): how a group of processes gets its own private view of the system
+15. [The Boot Chain](bootloader.md): what happens between pressing the power button and seeing a prompt
+16. [Framebuffer](framebuffer.md): how the screen is stored as a grid of cells you can draw on
+17. [Interactive Tutorials](tutorials.md): guided lessons you can run inside the PyOS shell
+18. [TUI Dashboard](tui.md): a live dashboard in your terminal that shows the OS at work
+19. [Web UI](web-ui.md): how to use PyOS from a web browser

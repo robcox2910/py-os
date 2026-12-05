@@ -1,3 +1,8 @@
+---
+title: "Connecting computers: bridges and clusters"
+description: "How several simulated computers send messages to each other through a bridge and a cluster, explained simply with a working OS in Python."
+---
+
 # Inter-Machine Networking
 
 ## What Is a Cluster?
@@ -79,29 +84,33 @@ phone number in their contacts.
 ## Try It in the Shell
 
 ```
-root@pyos $ cluster create              # Initialize a cluster
+root@pyos $ cluster create
 Cluster created. This kernel is ID 1
 
-root@pyos $ cluster add                 # Add a second kernel
+root@pyos $ cluster add
 Added kernel 2 to cluster
 
-root@pyos $ cluster list                # See all kernels
+root@pyos $ cluster list
 ID    STATE      PENDING
 1     running    0
 2     running    0
 
-root@pyos $ cluster ping 2              # Check if kernel 2 is reachable
+root@pyos $ cluster ping 2
 Kernel 2: reachable
 
-root@pyos $ cluster send 2 Hello!       # Send a message
+root@pyos $ cluster send 2 Hello!
 Sent to kernel 2: Hello!
 
-root@pyos $ cluster demo                # Run a full demonstration
+root@pyos $ cluster demo
 === Cluster Demo ===
 
 Created kernel 1 and kernel 2
 Kernel 1 -> Kernel 2: 'Hello from kernel 1!'
-...
+Kernel 2 received: Hello from kernel 1!
+Ping 1 -> 2: OK
+
+2 kernel(s) in cluster
+Cluster cleaned up.
 ```
 
 ## How Real Networks Work
@@ -134,12 +143,6 @@ run on a **cluster** of machines working together:
 By understanding how machines communicate — packets, bridges, ping,
 DNS — you're learning the building blocks of the internet itself!
 
-## Where to Go Next
-
-- [Devices and Networking](devices-and-networking.md) -- Single-machine networking with sockets and DNS
-- [TCP: Reliable Delivery](tcp.md) -- How TCP guarantees delivery over unreliable networks
-- [Containers](containers.md) -- Lightweight isolation on a single machine
-
 ## Key Terms
 
 | Term | Definition |
@@ -151,3 +154,13 @@ DNS — you're learning the building blocks of the internet itself!
 | **Pong** | The reply to a ping -- "yes, I'm here!" |
 | **DNS** | Domain Name System -- translates hostnames (like "web-server") into addresses |
 | **Kernel ID** | A unique number assigned to each kernel when it registers with the bridge |
+
+## What's Next
+
+Next in the menu is [Binary Loader](binary-loader.md): how a program file is checked and loaded before it runs.
+
+Other pages that connect to this one:
+
+- [Devices and Networking](devices-and-networking.md) -- Single-machine networking with sockets and DNS
+- [TCP: Reliable Delivery](tcp.md) -- How TCP guarantees delivery over unreliable networks
+- [Containers](containers.md) -- Lightweight isolation on a single machine

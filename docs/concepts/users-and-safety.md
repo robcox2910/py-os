@@ -1,3 +1,8 @@
+---
+title: "Users, signals, logging and deadlocks"
+description: "How an operating system keeps users apart, stops misbehaving programs with signals, keeps a log and avoids deadlocks, explained simply in Python."
+---
+
 # Users and Safety
 
 Your computer is not just for you. Even if you are the only person sitting at the keyboard, there are dozens of programs running at the same time -- a web browser, a music player, background updaters. The operating system needs to keep track of *who* is allowed to do *what*, handle emergencies when things go wrong, keep a record of everything that happened, and prevent programs from getting stuck in traffic jams. This page covers all four of those jobs.
@@ -19,7 +24,7 @@ Every user gets two things when their account is created:
 | **UID** | A unique ID number (like your library card number) | `0`, `1`, `1000` |
 | **Username** | A human-friendly name | `"alice"`, `"bob"`, `"root"` |
 
-The UID is what the system actually uses behind the scenes. The username is just a label so humans do not have to memorize numbers.
+The UID is what the system actually uses behind the scenes. The username is just a label so humans do not have to memorise numbers.
 
 ### File Ownership
 
@@ -46,7 +51,7 @@ Root is like the school principal. The principal can walk into any classroom, op
 
 On a real Unix system, root can do absolutely anything -- install programs, delete other users, change system settings, even break the operating system. That is why you should only use root when you truly need it. Running as root all the time is like leaving every door in the school unlocked. It works, but it is asking for trouble.
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 ```
 root@pyos $ whoami
@@ -154,7 +159,7 @@ Think of it this way. DEBUG is like the security camera footage of a student wal
 
 Every [system call](kernel-and-syscalls.md) gets logged at the DEBUG level. The end of boot gets logged at INFO. This means the log can get very long very quickly, which is why the levels exist -- you can filter for just WARNINGs and ERRORs when you do not need all the tiny details.
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 Here is the start of the log after typing `whoami`:
 
@@ -225,7 +230,7 @@ This approach is more permissive -- processes are never told "no" just in case. 
 | **Downside** | Sometimes says "no" unnecessarily | A process might get killed to break the deadlock |
 | **Best for** | Systems where deadlocks are unacceptable (medical, aviation) | Systems where occasional recovery is fine |
 
-### Try it in Python
+### Try It in Python
 
 PyOS's `ResourceManager` (in `sync/deadlock.py`) does both jobs. Here two processes each grab one of two resources, then each needs the other's:
 
@@ -313,8 +318,12 @@ Together with [processes](processes.md), [memory management](memory.md), the [fi
 | **Banker's Algorithm** | A deadlock avoidance method that checks whether granting a resource is safe |
 | **Circular wait** | A cycle of processes where each is waiting for the next one in the circle |
 
-## Where to Go Next
+## What's Next
 
-- [Synchronization](synchronization.md) -- Mutexes, semaphores, and how threads share resources safely
+Next in the menu is [Permissions](permissions.md): who may read, write or run each file.
+
+Other pages that connect to this one:
+
+- [Synchronisation](synchronization.md) -- Mutexes, semaphores, and how threads share resources safely
 - [Processes](processes.md) -- How the OS creates, runs, and schedules programs
 - [The Kernel](kernel-and-syscalls.md) -- The core of the OS and how programs talk to it

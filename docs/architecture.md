@@ -1,3 +1,8 @@
+---
+title: "PyOS architecture: every module explained"
+description: "A technical map of PyOS: the kernel, subsystems, syscall numbers and design patterns behind a teaching operating system written in Python."
+---
+
 # PyOS Architecture
 
 Technical reference for every module in the system. For beginner-friendly explanations with analogies, see the **[concept guides](concepts/what-is-an-os.md)**.
@@ -155,7 +160,7 @@ graph LR
 | [Interrupts and Timers](concepts/interrupts.md) | Interrupt controller, vectors, masking, timer, preemption |
 | [TCP: Reliable Delivery](concepts/tcp.md) | Three-way handshake, flow control, congestion control, retransmission |
 | [Users and Safety](concepts/users-and-safety.md) | Permissions, signals, logging, deadlock |
-| [Synchronization](concepts/synchronization.md) | Mutex, semaphore, condition variable, reader-writer lock, race conditions, deadlock prevention |
+| [Synchronisation](concepts/synchronization.md) | Mutex, semaphore, condition variable, reader-writer lock, race conditions, deadlock prevention |
 | [Framebuffer](concepts/framebuffer.md) | A character-grid screen, drawing text and shapes |
 | [TUI Dashboard](concepts/tui.md) | Live terminal dashboard for OS internals |
 | [Permissions](concepts/permissions.md) | File ownership, permission bits, groups, ACLs |
@@ -260,10 +265,10 @@ Every source file and what it implements.
 | `fs/journal.py` | `TransactionState` | ACTIVE / COMMITTED / ABORTED |
 | `fs/journal.py` | `JournalEntry` | Single logged operation within a transaction |
 | `fs/journal.py` | `Transaction` | Atomic unit grouping journal entries |
-| `fs/persistence.py` | `dump_filesystem()` | Serialize filesystem to JSON |
-| `fs/persistence.py` | `load_filesystem()` | Deserialize filesystem from JSON |
-| `fs/persistence.py` | `dump_journaled_filesystem()` | Serialize journaled filesystem (fs + journal + checkpoint) to JSON |
-| `fs/persistence.py` | `load_journaled_filesystem()` | Deserialize journaled filesystem from JSON |
+| `fs/persistence.py` | `dump_filesystem()` | Serialise filesystem to JSON |
+| `fs/persistence.py` | `load_filesystem()` | Deserialise filesystem from JSON |
+| `fs/persistence.py` | `dump_journaled_filesystem()` | Serialise journaled filesystem (fs + journal + checkpoint) to JSON |
+| `fs/persistence.py` | `load_journaled_filesystem()` | Deserialise journaled filesystem from JSON |
 | `fs/procfs.py` | `ProcFilesystem` | Virtual /proc filesystem generating content from live kernel state |
 | `fs/procfs.py` | `ProcError` | Exception for /proc operation failures |
 
@@ -304,8 +309,8 @@ Every source file and what it implements.
 | `io/http.py` | `HttpStatus` | 200 OK / 400 / 404 / 500 status codes (IntEnum) |
 | `io/http.py` | `HttpRequest` / `HttpResponse` | Frozen dataclasses for HTTP messages |
 | `io/http.py` | `HttpError` | Exception for HTTP operation failures |
-| `io/http.py` | `format_request()` / `parse_request()` | Serialize/deserialize HTTP requests |
-| `io/http.py` | `format_response()` / `parse_response()` | Serialize/deserialize HTTP responses |
+| `io/http.py` | `format_request()` / `parse_request()` | Serialise/deserialise HTTP requests |
+| `io/http.py` | `format_response()` / `parse_response()` | Serialise/deserialise HTTP responses |
 | `io/interrupts.py` | `InterruptController` | Manage interrupt vectors, handlers, and pending IRQs with priority-based servicing |
 | `io/interrupts.py` | `InterruptType` | TIMER / IO / SOFTWARE interrupt categories (StrEnum) |
 | `io/interrupts.py` | `InterruptPriority` | LOW / NORMAL / HIGH / CRITICAL priority levels (IntEnum) |
@@ -324,7 +329,7 @@ Every source file and what it implements.
 | `io/bridge.py` | `PacketType` | DATA / DNS_QUERY / DNS_RESPONSE / PING / PONG packet types |
 | `io/bridge.py` | `BridgeError` | Exception for bridge operation failures |
 
-### Synchronization
+### Synchronisation
 
 | File | Class/Function | Purpose |
 |------|---------------|---------|
@@ -387,7 +392,7 @@ Every source file and what it implements.
 | 90 | Deadlock detection |
 | 91-93 | Deadlock prevention (resource ordering) |
 | 100-101 | Process execution (exec, run) |
-| 110-119, 122-125 | Synchronization (mutex, semaphore, condition, reader-writer lock) |
+| 110-119, 122-125 | Synchronisation (mutex, semaphore, condition, reader-writer lock) |
 | 120-121 | Scheduler operations (policy switching, MLFQ boost) |
 | 130-133 | Journal operations (status, checkpoint, recover, crash) |
 | 140-146 | Shared memory IPC (create, attach, detach, destroy, write, read, list) |
