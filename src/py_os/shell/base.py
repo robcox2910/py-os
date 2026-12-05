@@ -15,7 +15,7 @@ from typing import ClassVar
 
 from py_os.jobs import JobManager, JobStatus
 from py_os.kernel import Kernel, KernelState
-from py_os.shell.words import mask_quoted, split_words
+from py_os.shell.words import mask_quoted, split_words, strip_comment
 from py_os.syscalls import SyscallError, SyscallNumber
 
 # Type alias for a command handler: takes a list of args, returns output.
@@ -27,6 +27,59 @@ DEFAULT_PAGE_SIZE = 256
 ASCII_PRINTABLE_MIN = 32
 ASCII_PRINTABLE_MAX = 127
 MIN_CONTAINER_EXEC_ARGS = 2
+
+# Output that starts with one of these means the command failed: it stops
+# a pipeline, and it stops a script run by ``source``.
+FAILURE_PREFIXES = ("Error:", "Unknown command:")
+
+
+@dataclass(frozen=True)
+class ScriptLine:
+    """One line of a script, remembered with its line number.
+
+    Keeping the number means an error deep inside a loop can still say
+    which line of the file it came from.
+    """
+
+    number: int  # 1 for the first line of the file
+    text: str  # the command, with its comment and outer spaces removed
+
+
+def script_lines(script: str) -> list[ScriptLine]:
+    r"""Return a script's lines with their numbers, minus comments and blank lines.
+
+    Args:
+        script: The whole script, e.g. ``"# hi\necho one"``.
+
+    Returns:
+        The lines that hold a command, e.g. ``[ScriptLine(2, "echo one")]``.
+
+    """
+    numbered = (
+        ScriptLine(number, strip_comment(raw).strip())
+        for number, raw in enumerate(script.splitlines(), start=1)
+    )
+    return [line for line in numbered if line.text]
+
+
+class ScriptError(Exception):
+    """A line of a script run by ``source`` failed, so the script stopped.
+
+    Attributes:
+        line: The number of the line that failed.
+        message: What went wrong (without the ``Error:`` at the front).
+        path: The script file, filled in by ``source``.
+        output: Output from the lines that ran before the failure.
+
+    """
+
+    def __init__(self, line: int, message: str) -> None:
+        """Remember which line failed and why."""
+        super().__init__(f"line {line}: {message}")
+        self.line = line
+        self.message = message
+        self.path: str | None = None
+        self.output = ""
 
 
 @dataclass
@@ -66,6 +119,8 @@ class ShellBase:
         self._jobs = JobManager()
         self._history: list[str] = []
         self._aliases: dict[str, str] = {}
+        # How many ``source`` scripts are running inside each other now.
+        self._source_depth = 0
 
         # Command dispatch table -- built from every command group's
         # COMMANDS registry, so adding a command means writing a method and
@@ -98,7 +153,8 @@ class ShellBase:
         command in the background (only meaningful for ``run``).  Quotes
         group words, and ``$VAR`` is replaced by the variable's value
         (except inside single quotes), the same at the prompt as in a
-        script.
+        script.  A ``#`` at the start of a word begins a comment, which
+        is ignored (history still shows the line as typed).
 
         Like a terminal, the shell hides the final newline of the output,
         so ``echo hi`` shows ``hi`` (while ``echo hi > f`` writes ``hi``
@@ -115,6 +171,11 @@ class ShellBase:
         stripped = command.strip()
         if stripped:
             self._history.append(stripped)
+
+        # Drop a # comment before looking for |, >, < or &
+        stripped = strip_comment(stripped).rstrip()
+        if not stripped:
+            return ""
 
         # Detect trailing & (the mask hides anything inside quotes)
         masked = mask_quoted(stripped)
@@ -136,7 +197,8 @@ class ShellBase:
         output = ""
         for i, stage in enumerate(stages):
             self._pipe_input = output if i > 0 else ""
-            expanded = self._expand_alias(stage)
+            # An alias's text may carry its own comment
+            expanded = strip_comment(self._expand_alias(stage))
             try:
                 cmd, redirects = self._parse_redirections(expanded)
             except ValueError as e:
@@ -157,7 +219,7 @@ class ShellBase:
             output = self._apply_output_redirect(output, redirects)
 
             # Stop the pipeline if a command produces an error
-            if output.startswith(("Unknown command:", "Error:")):
+            if output.startswith(FAILURE_PREFIXES):
                 break
         self._pipe_input = ""
         # A terminal shows the last line without its newline character.
@@ -170,8 +232,9 @@ class ShellBase:
         conditionals (``if``/``then``/``else``/``fi``), and loops
         (``while``/``do``/``done``, ``for``/``in``/``do``/``done``).
 
-        Loop bodies and conditional blocks are executed via recursive
-        ``run_script()`` calls, so arbitrary nesting is supported.
+        A failing line does not stop the script here: its error is just
+        one of the results.  ``source`` is stricter (see
+        :meth:`run_script_strict`).
 
         Args:
             script: Multi-line string of commands.
@@ -180,127 +243,231 @@ class ShellBase:
             List of output strings, one per executed command.
 
         """
-        lines = script.splitlines()
         results: list[str] = []
-        i = 0
-        while i < len(lines):
-            line = lines[i].strip()
-            i += 1
-
-            # Skip blanks and comments
-            if not line or line.startswith("#"):
-                continue
-
-            if line.startswith("if "):
-                i = self._run_if_block(line, lines, i, results)
-            elif line.startswith("while "):
-                i = self._run_while_block(line, lines, i, results)
-            elif line.startswith("for "):
-                i = self._run_for_block(line, lines, i, results)
-            else:
-                # execute() expands $VAR itself, just as at the prompt.
-                results.append(self.execute(line))
-
+        self._run_lines(script_lines(script), results, strict=False)
         return results
 
-    def _run_if_block(self, header: str, lines: list[str], i: int, results: list[str]) -> int:
-        """Handle an if/then/else/fi block inside run_script().
+    def run_script_strict(self, script: str, results: list[str]) -> None:
+        """Execute a multi-line script, stopping at the first line that fails.
+
+        A line fails when its output starts with ``Error:`` or
+        ``Unknown command:`` (the same rule that stops a pipeline).  The
+        output of each line that ran is added to *results*, so the caller
+        can still show it after a failure.
+
+        Args:
+            script: Multi-line string of commands.
+            results: List to add each command's output to.
+
+        Raises:
+            ScriptError: If a line fails, naming the line's number.
+
+        """
+        self._run_lines(script_lines(script), results, strict=True)
+
+    def _run_lines(self, lines: list[ScriptLine], results: list[str], *, strict: bool) -> None:
+        """Run numbered script lines in order, handling if/while/for blocks.
+
+        Block bodies are run by calling this method again, so blocks can
+        be nested as deeply as you like.
+        """
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            i += 1
+            if line.text.startswith("if "):
+                i = self._run_if_block(line, lines, i, results, strict=strict)
+            elif line.text.startswith("while "):
+                i = self._run_while_block(line, lines, i, results, strict=strict)
+            elif line.text.startswith("for "):
+                i = self._run_for_block(line, lines, i, results, strict=strict)
+            else:
+                # execute() expands $VAR itself, just as at the prompt.
+                self._record(line, self.execute(line.text), results, strict=strict)
+
+    @staticmethod
+    def _record(line: ScriptLine, output: str, results: list[str], *, strict: bool) -> None:
+        """Add a line's output to *results*; in strict mode, stop if it failed.
+
+        Raises:
+            ScriptError: If *strict* is set and the output is an error.
+
+        """
+        if strict and output.startswith(FAILURE_PREFIXES):
+            raise ScriptError(line.number, output.removeprefix("Error: "))
+        results.append(output)
+
+    def _take_block(
+        self,
+        header: ScriptLine,
+        lines: list[ScriptLine],
+        i: int,
+        keywords: tuple[tuple[str, ...], str],
+        results: list[str],
+        *,
+        strict: bool,
+    ) -> tuple[list[ScriptLine], int] | None:
+        """Collect a block's lines, or record a "missing ``fi``/``done``" error.
+
+        Args:
+            header: The line that opened the block (its number is used
+                in the error).
+            lines: All the script's lines.
+            i: Index of the first line after the header.
+            keywords: ``(open_keywords, close_keyword)`` for the block.
+            results: Where an error is recorded.
+            strict: Whether an error stops the script.
+
+        Returns:
+            ``(body, next_index)``, or ``None`` when the block never ends.
+
+        """
+        try:
+            _body, end = self._collect_block([line.text for line in lines], i, *keywords)
+        except ValueError as exc:
+            self._record(header, f"Error: {exc}", results, strict=strict)
+            return None
+        # The body is every line between the header and the close keyword.
+        return lines[i : end - 1], end
+
+    def _run_if_block(
+        self,
+        header: ScriptLine,
+        lines: list[ScriptLine],
+        i: int,
+        results: list[str],
+        *,
+        strict: bool,
+    ) -> int:
+        """Handle an if/then/else/fi block inside a script.
 
         Collect the block, split into then/else branches respecting
-        nested if depth, evaluate the condition, and execute the
-        chosen branch via recursive ``run_script()``.
+        nested if depth, evaluate the condition, and run the chosen
+        branch.
         """
-        condition_cmd = header[3:]
-        try:
-            block, i = self._collect_block(lines, i, ("if",), "fi")
-        except ValueError as exc:
-            results.append(f"Error: {exc}")
+        block = self._take_block(header, lines, i, (("if",), "fi"), results, strict=strict)
+        if block is None:
             return i
+        body, i = block
+        then_lines, else_lines = self._split_if_branches(body)
+        chosen = then_lines if self._condition_holds(header.text[3:]) else else_lines
+        self._run_lines(chosen, results, strict=strict)
+        return i
 
-        then_lines: list[str] = []
-        else_lines: list[str] = []
+    def _condition_holds(self, command: str) -> bool:
+        """Run an ``if``/``while`` condition and return whether it succeeded.
+
+        A failing condition is an answer ("no"), never a reason to stop
+        the script -- even when the condition is a ``source`` that fails.
+        """
+        try:
+            output = self.execute(command)
+        except ScriptError:
+            return False
+        return not output.startswith("Error:")
+
+    @staticmethod
+    def _split_if_branches(
+        block: list[ScriptLine],
+    ) -> tuple[list[ScriptLine], list[ScriptLine]]:
+        """Split an if block's body into its ``then`` and ``else`` lines.
+
+        Keywords belonging to an ``if`` nested inside are left alone.
+        """
+        then_lines: list[ScriptLine] = []
+        else_lines: list[ScriptLine] = []
         in_else = False
         depth = 0
         for bl in block:
-            if bl.startswith("if ") or bl == "if":
+            if bl.text.startswith("if ") or bl.text == "if":
                 depth += 1
-            elif bl == "fi":
+            elif bl.text == "fi":
                 depth -= 1
-            if depth == 0 and bl == "then":
+            if depth == 0 and bl.text == "then":
                 continue
-            if depth == 0 and bl == "else":
+            if depth == 0 and bl.text == "else":
                 in_else = True
                 continue
             if in_else:
                 else_lines.append(bl)
             else:
                 then_lines.append(bl)
+        return then_lines, else_lines
 
-        cond_result = self.execute(condition_cmd)
-        chosen = then_lines if not cond_result.startswith("Error:") else else_lines
-        results.extend(self.run_script("\n".join(chosen)))
-        return i
-
-    def _run_while_block(self, header: str, lines: list[str], i: int, results: list[str]) -> int:
-        """Handle a while/do/done block inside run_script().
+    def _run_while_block(
+        self,
+        header: ScriptLine,
+        lines: list[ScriptLine],
+        i: int,
+        results: list[str],
+        *,
+        strict: bool,
+    ) -> int:
+        """Handle a while/do/done block inside a script.
 
         Collect the body, then repeatedly evaluate the condition and
-        execute the body until the condition fails or the iteration
-        limit is reached.
+        run the body until the condition fails or the iteration limit
+        is reached.
         """
-        condition_raw = header[6:]
-        try:
-            body, i = self._collect_block(lines, i, ("while", "for"), "done")
-        except ValueError as exc:
-            results.append(f"Error: {exc}")
+        condition_raw = header.text[6:]
+        block = self._take_block(
+            header, lines, i, (("while", "for"), "done"), results, strict=strict
+        )
+        if block is None:
             return i
-
-        body = [bl for bl in body if bl != "do"]
-        body_script = "\n".join(body)
+        body, i = block
+        body = [bl for bl in body if bl.text != "do"]
         iterations = 0
         while iterations < MAX_LOOP_ITERATIONS:
-            cond_result = self.execute(condition_raw)
-            if cond_result.startswith("Error:"):
+            if not self._condition_holds(condition_raw):
                 break
-            results.extend(self.run_script(body_script))
+            self._run_lines(body, results, strict=strict)
             iterations += 1
         if iterations >= MAX_LOOP_ITERATIONS:
-            results.append(f"Error: loop exceeded {MAX_LOOP_ITERATIONS} iterations limit")
+            message = f"Error: loop exceeded {MAX_LOOP_ITERATIONS} iterations limit"
+            self._record(header, message, results, strict=strict)
         return i
 
-    def _run_for_block(self, header: str, lines: list[str], i: int, results: list[str]) -> int:
-        """Handle a for/in/do/done block inside run_script().
+    def _run_for_block(
+        self,
+        header: ScriptLine,
+        lines: list[ScriptLine],
+        i: int,
+        results: list[str],
+        *,
+        strict: bool,
+    ) -> int:
+        """Handle a for/in/do/done block inside a script.
 
         Parse the variable name and item list, collect the body, then
-        iterate: set the variable via SYS_SET_ENV and execute the body
-        via recursive ``run_script()``.
+        iterate: set the variable via SYS_SET_ENV and run the body.
         """
-        parts = header[4:].split()
+        keywords = (("while", "for"), "done")
+        parts = header.text[4:].split()
         min_parts = 2
         if len(parts) < min_parts or parts[1] != "in":
-            results.append("Error: syntax error — expected 'for VAR in items...'")
+            # Skip past the body (if it ends at all) before reporting.
             with contextlib.suppress(ValueError):
-                _body, i = self._collect_block(lines, i, ("while", "for"), "done")
+                _body, i = self._collect_block([line.text for line in lines], i, *keywords)
+            message = "Error: syntax error — expected 'for VAR in items...'"
+            self._record(header, message, results, strict=strict)
             return i
 
         var_name = parts[0]
-        items_expanded = self._expand_variables(" ".join(parts[2:]))
-        items = items_expanded.split()
+        items = self._expand_variables(" ".join(parts[2:])).split()
 
-        try:
-            body, i = self._collect_block(lines, i, ("while", "for"), "done")
-        except ValueError as exc:
-            results.append(f"Error: {exc}")
+        block = self._take_block(header, lines, i, keywords, results, strict=strict)
+        if block is None:
             return i
-
-        body = [bl for bl in body if bl != "do"]
-        body_script = "\n".join(body)
+        body, i = block
+        body = [bl for bl in body if bl.text != "do"]
         for iteration, item in enumerate(items):
             if iteration >= MAX_LOOP_ITERATIONS:
-                results.append(f"Error: loop exceeded {MAX_LOOP_ITERATIONS} iterations limit")
+                message = f"Error: loop exceeded {MAX_LOOP_ITERATIONS} iterations limit"
+                self._record(header, message, results, strict=strict)
                 break
             self._kernel.syscall(SyscallNumber.SYS_SET_ENV, key=var_name, value=item)
-            results.extend(self.run_script(body_script))
+            self._run_lines(body, results, strict=strict)
         return i
 
     def _lookup_variable(self, name: str) -> str:

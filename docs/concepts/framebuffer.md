@@ -94,10 +94,14 @@ fb              # Show framebuffer info (dimensions, status)
 fb render       # Display the current screen contents
 fb pixel 5 3 X  # Place an 'X' at column 5, row 3
 fb text 2 1 Hi  # Write "Hi" starting at column 2, row 1
-fb rect 0 0 9 4 #  # Fill a 10x5 rectangle with '#'
+fb rect 0 0 9 4 '#'  # Fill a 10x5 rectangle with '#'
 fb clear        # Wipe the screen
 fb demo         # Draw a demo pattern with borders and text
 ```
+
+The `#` in `fb rect` is in quotes on purpose. A bare `#` at the start of a
+word begins a [comment](shell.md#comments), so the shell would throw it away
+and `fb rect` would be missing its last argument.
 
 ## Key Terms
 

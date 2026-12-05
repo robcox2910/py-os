@@ -200,7 +200,7 @@ Quotes keep spaces inside one word (`echo "a  b"`), `$NAME` is replaced by a var
 
 | Command | Description |
 |---------|-------------|
-| `source path` | Run a script from a file |
+| `source path` | Run a script file line by line, stopping at the first line that fails |
 | `grep pattern` | Filter piped input (used with `\|`) |
 | `wc` | Count lines in piped input |
 

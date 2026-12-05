@@ -13,6 +13,10 @@ Two kinds of box behave a little differently:
 A backslash ``\`` protects the next character, so ``\$HOME`` stays as the
 text ``$HOME``.
 
+A ``#`` at the start of a word begins a **comment**: the shell ignores it
+and everything after it on the line.  A ``#`` in quotes, after a
+backslash, or in the middle of a word (``abc#def``) is just a character.
+
 PyOS keeps one simplification: a variable's value always stays one word,
 even when it contains spaces (bash would split it into several words).
 """
@@ -63,6 +67,29 @@ def mask_quoted(line: str) -> str:
         masked.append(MASK_CHAR * step)
         i += step
     return "".join(masked)
+
+
+def strip_comment(line: str) -> str:
+    r"""Return *line* with its ``#`` comment (if any) cut off.
+
+    Like a real shell, ``#`` starts a comment only at the start of a word:
+    at the very beginning of the line or straight after a blank.  So
+    ``echo hi # note`` becomes ``echo hi `` but ``echo abc#def``,
+    ``echo "a # b"`` and ``echo \#`` keep their ``#``.
+
+    Args:
+        line: A command line, e.g. ``echo hi # say hello``.
+
+    Returns:
+        The part of the line before the comment, or the whole line when
+        there is no comment.
+
+    """
+    masked = mask_quoted(line)
+    for i, ch in enumerate(masked):
+        if ch == "#" and (i == 0 or masked[i - 1].isspace()):
+            return line[:i]
+    return line
 
 
 class _WordSplitter:

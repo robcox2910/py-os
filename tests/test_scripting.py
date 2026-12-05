@@ -6,15 +6,26 @@ scripts work (``/etc/init.d/*``, ``.bashrc``, cron jobs, etc.).
 
 Our scripting support includes:
     - **Multi-line execution** — run a sequence of commands from a string.
-    - **Comments** — lines starting with ``#`` are ignored.
+    - **Comments** — a ``#`` that starts a word begins a comment, which is ignored.
     - **Variable substitution** — ``$VAR`` is replaced with the env value.
     - **Conditionals** — ``if``/``then``/``else``/``fi`` blocks.
-    - **source command** — load and execute a script from a file.
+    - **source command** — run a script file line by line, stopping at the
+      first failing line with an error naming the file and line.
 """
 
 from py_os.kernel import ExecutionMode, Kernel
 from py_os.shell import Shell
 from py_os.syscalls import SyscallNumber
+
+# How deeply ``source`` may nest before it gives up (see MAX_SOURCE_DEPTH).
+SOURCE_DEPTH_LIMIT = 16
+
+
+def _write_script(kernel: Kernel, path: str, lines: list[str]) -> None:
+    """Save *lines* to *path*, one per line, so ``source`` can run them."""
+    kernel.syscall(SyscallNumber.SYS_CREATE_FILE, path=path)
+    data = "\n".join(lines) + "\n"
+    kernel.syscall(SyscallNumber.SYS_WRITE_FILE, path=path, data=data.encode())
 
 
 def _booted_shell() -> tuple[Kernel, Shell]:
@@ -98,14 +109,26 @@ class TestComments:
         results = shell.run_script(script)
         assert results == []
 
-    def test_inline_comment_not_stripped(self) -> None:
-        """Inline comments are not supported (consistent with simple shells)."""
+    def test_inline_comment_stripped(self) -> None:
+        """A ``#`` that starts a word ends the line, as in a real shell."""
         _kernel, shell = _booted_shell()
-        # "whoami # comment" is treated as command "whoami" with args "# comment"
-        script = "whoami # this is not stripped"
-        results = shell.run_script(script)
-        # The command still runs (whoami ignores extra args)
-        assert len(results) == 1
+        results = shell.run_script("echo hi # this is a note")
+        assert results == ["hi"]
+
+    def test_comment_after_block_keywords(self) -> None:
+        """Comments after ``then``, ``fi``, ``do`` and ``done`` are ignored."""
+        _kernel, shell = _booted_shell()
+        script = (
+            "if whoami # who is here?\n"
+            "then # yes\n"
+            "  echo yes\n"
+            "fi # end of if\n"
+            "for X in a b # two letters\n"
+            "do # loop body\n"
+            "  echo $X\n"
+            "done # end of loop"
+        )
+        assert shell.run_script(script) == ["yes", "a", "b"]
 
 
 # -- Variable substitution ----------------------------------------------------
@@ -226,6 +249,147 @@ class TestSourceCommand:
         _kernel, shell = _booted_shell()
         result = shell.execute("source")
         assert "Usage" in result
+
+    def test_source_runs_many_lines_in_order(self) -> None:
+        """Every line runs, in order, and each line's output is shown."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/hello.sh", ["echo one", "echo two", "echo three"])
+        assert shell.execute("source /hello.sh") == "one\ntwo\nthree"
+
+    def test_source_skips_blank_and_comment_lines(self) -> None:
+        """Blank lines and comment lines do nothing."""
+        kernel, shell = _booted_shell()
+        _write_script(
+            kernel,
+            "/notes.sh",
+            ["# A friendly script", "", "echo hi # say hello", "   # indented note", "echo bye"],
+        )
+        assert shell.execute("source /notes.sh") == "hi\nbye"
+
+    def test_source_runs_blocks_across_lines(self) -> None:
+        """``if``, ``for`` and ``while`` blocks work across lines in a file."""
+        kernel, shell = _booted_shell()
+        _write_script(
+            kernel,
+            "/blocks.sh",
+            [
+                "touch /flag",
+                "while cat /flag",
+                "do",
+                "  echo looping",
+                "  rm /flag",
+                "done",
+                "for X in a b",
+                "do",
+                "  if whoami",
+                "  then",
+                "    echo $X",
+                "  fi",
+                "done",
+            ],
+        )
+        assert shell.execute("source /blocks.sh") == "looping\na\nb"
+
+    def test_source_sets_variables_for_later_lines(self) -> None:
+        """A variable set on one line is seen by the next, and after the script."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/vars.sh", ["export NAME=pyos", "echo hello $NAME"])
+        assert shell.execute("source /vars.sh") == "hello pyos"
+        assert shell.execute("echo $NAME") == "pyos"
+
+    def test_source_stops_at_first_error(self) -> None:
+        """A failing line stops the script and names the file and line."""
+        kernel, shell = _booted_shell()
+        _write_script(
+            kernel,
+            "/broken.sh",
+            ["# line 1 is a comment", "echo before", "", "cat /missing.txt", "echo after"],
+        )
+        result = shell.execute("source /broken.sh")
+        lines = result.splitlines()
+        assert lines[0] == "before"
+        assert lines[1].startswith("Error: /broken.sh line 4: ")
+        assert "/missing.txt" in lines[1]
+        assert "after" not in result
+
+    def test_source_unknown_command_reports_line(self) -> None:
+        """An unknown command is a failure too."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/typo.sh", ["ehco hi"])
+        result = shell.execute("source /typo.sh")
+        assert result == "Error: /typo.sh line 1: Unknown command: ehco"
+
+    def test_source_error_inside_block_reports_its_line(self) -> None:
+        """An error inside a loop body names the line it is really on."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/loop.sh", ["for X in a b", "do", "  cat /$X", "done"])
+        result = shell.execute("source /loop.sh")
+        assert result.startswith("Error: /loop.sh line 3: ")
+        assert "/a" in result
+
+    def test_source_missing_fi_reports_line(self) -> None:
+        """An ``if`` with no ``fi`` names the line the ``if`` is on."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/nofi.sh", ["echo start", "if whoami", "then", "  echo yes"])
+        result = shell.execute("source /nofi.sh")
+        assert result == "start\nError: /nofi.sh line 2: missing 'fi'"
+
+    def test_source_of_source(self) -> None:
+        """A script may source another script."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/inner.sh", ["echo inner"])
+        _write_script(kernel, "/outer.sh", ["echo outer", "source /inner.sh", "echo back"])
+        assert shell.execute("source /outer.sh") == "outer\ninner\nback"
+
+    def test_nested_error_names_inner_file(self) -> None:
+        """An error in a sourced script names that script, not the outer one."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/inner.sh", ["echo inner", "nosuchcmd"])
+        _write_script(kernel, "/outer.sh", ["echo outer", "source /inner.sh", "echo back"])
+        result = shell.execute("source /outer.sh")
+        assert result == "outer\ninner\nError: /inner.sh line 2: Unknown command: nosuchcmd"
+
+    def test_failing_source_as_condition_is_false(self) -> None:
+        """A sourced script that fails in an ``if`` condition just means "no"."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/check.sh", ["cat /missing.txt"])
+        _write_script(
+            kernel,
+            "/main.sh",
+            ["if source /check.sh", "then", "  echo found", "else", "  echo missing", "fi"],
+        )
+        assert shell.execute("source /main.sh") == "missing"
+
+    def test_script_that_sources_itself_stops(self) -> None:
+        """A script that sources itself hits the nesting limit with a clear error."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/again.sh", ["echo again", "source /again.sh"])
+        result = shell.execute("source /again.sh")
+        lines = result.splitlines()
+        assert lines[:SOURCE_DEPTH_LIMIT] == ["again"] * SOURCE_DEPTH_LIMIT
+        assert lines[-1] == (
+            f"Error: /again.sh line 2: source: too many nested scripts (limit {SOURCE_DEPTH_LIMIT})"
+        )
+
+    def test_source_works_again_after_error(self) -> None:
+        """After a failed script, the shell can source scripts again."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/again.sh", ["source /again.sh"])
+        shell.execute("source /again.sh")
+        _write_script(kernel, "/ok.sh", ["echo fine"])
+        assert shell.execute("source /ok.sh") == "fine"
+
+    def test_source_in_pipeline(self) -> None:
+        """A script's output can be piped like any command's."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/fruit.sh", ["echo apple", "echo banana"])
+        assert shell.execute("source /fruit.sh | grep ban") == "banana"
+
+    def test_source_quoted_path(self) -> None:
+        """A script whose name has a space can be sourced with quotes."""
+        kernel, shell = _booted_shell()
+        _write_script(kernel, "/my script.sh", ["echo hi"])
+        assert shell.execute('source "/my script.sh"') == "hi"
 
 
 # -- Echo command (needed for variable substitution) ---------------------------
