@@ -141,12 +141,6 @@ interrupt unmask 0      # Resume delivery
 tick 1                  # Queued interrupt is now serviced
 ```
 
-## Where to Go Next
-
-- [TCP: Reliable Delivery](tcp.md) -- How TCP guarantees data arrives complete and in order
-- [Devices and Networking](devices-and-networking.md) -- Hardware devices and network fundamentals
-- [Processes](processes.md) -- How preemption uses timer interrupts to switch processes
-
 ## Key Terms
 
 | Term | Definition |
@@ -159,3 +153,12 @@ tick 1                  # Queued interrupt is now serviced
 | **Timer** | A hardware clock that fires an interrupt at regular intervals (ticks) |
 | **Preemption** | Using timer interrupts to forcibly switch the running process, giving everyone a fair turn |
 | **Tick** | One unit of time in the system timer -- the heartbeat of the OS |
+
+## What's Next
+
+Next in the menu is [Devices and Networking](devices-and-networking.md): how the OS talks to hardware, and how programs talk over a network.
+
+Other pages that connect to this one:
+
+- [TCP: Reliable Delivery](tcp.md) -- How TCP guarantees data arrives complete and in order
+- [Processes](processes.md) -- How preemption uses timer interrupts to switch processes

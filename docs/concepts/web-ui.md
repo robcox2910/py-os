@@ -1,3 +1,8 @@
+---
+title: "Run an operating system in your browser"
+description: "The PyOS web UI: a terminal in your browser, served by a small Flask app, that talks to the same simulated kernel as the shell."
+---
+
 # Web UI
 
 ## What Is the Web UI?
@@ -53,7 +58,11 @@ everything happens in the browser window.  It is
 also a great example of the **client-server model** -- the same
 pattern used by every website you visit.
 
-## Where to Go Next
+## What's Next
+
+That's the last concept page. Head back to the [home page](../index.md) to choose where to go next, or try the [build-along tutorial](../tutorial.md) if you haven't yet.
+
+Other pages that connect to this one:
 
 - [The Shell](shell.md) -- All the commands available in the web terminal
 - [Interactive Tutorials](tutorials.md) -- Try the guided lessons from your browser

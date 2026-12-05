@@ -1,6 +1,8 @@
 # PyOS
 
-**Build your own operating system in Python -- then play with it.**
+Build your own operating system in Python, then play with it from a real shell.
+
+Part of the [From scratch in Python](https://robcox2910.github.io/) series.
 
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-blue)](https://www.python.org/downloads/)
 [![CI](https://github.com/robcox2910/py-os/actions/workflows/ci.yml/badge.svg)](https://github.com/robcox2910/py-os/actions/workflows/ci.yml)
@@ -94,19 +96,19 @@ Each guide explains one part of the OS with real-world analogies and simple lang
 | [Filesystem](docs/concepts/filesystem.md) | How files and folders are organised, and how they're saved to disk |
 | [The Kernel](docs/concepts/kernel-and-syscalls.md) | The brain of the OS -- boot sequence and system calls |
 | [The Shell](docs/concepts/shell.md) | Typing commands, pipes, scripting, and environment variables |
-| [Devices and Networking](docs/concepts/devices-and-networking.md) | Hardware, inter-process communication, disk scheduling, and sockets |
-| [Interrupts and Timers](docs/concepts/interrupts.md) | Interrupt controller, vectors, masking, timer, preemption |
-| [TCP: Reliable Delivery](docs/concepts/tcp.md) | Three-way handshake, flow control, congestion control, retransmission |
 | [Users and Safety](docs/concepts/users-and-safety.md) | Permissions, signals, logging, and deadlocks |
-| [Synchronization](docs/concepts/synchronization.md) | Mutexes, semaphores, condition variables, and race conditions |
-| [The Boot Chain](docs/concepts/bootloader.md) | What happens between pressing power and seeing a prompt |
-| [Framebuffer](docs/concepts/framebuffer.md) | A text screen made of character cells, and drawing text and shapes on it |
-| [TUI Dashboard](docs/concepts/tui.md) | A live terminal dashboard that shows OS internals in real time |
 | [Permissions](docs/concepts/permissions.md) | File ownership, read/write/execute bits, groups, and ACLs |
+| [Synchronisation](docs/concepts/synchronization.md) | Mutexes, semaphores, condition variables, and race conditions |
+| [Interrupts and Timers](docs/concepts/interrupts.md) | Interrupt controller, vectors, masking, timer, preemption |
+| [Devices and Networking](docs/concepts/devices-and-networking.md) | Hardware, inter-process communication, disk scheduling, and sockets |
+| [TCP: Reliable Delivery](docs/concepts/tcp.md) | Three-way handshake, flow control, congestion control, retransmission |
+| [Inter-Machine Networking](docs/concepts/inter-machine-networking.md) | Connecting multiple kernels with bridges and clusters |
 | [Binary Loader](docs/concepts/binary-loader.md) | Loading and running programs -- how `exec` works |
 | [Containers](docs/concepts/containers.md) | Lightweight isolation with PID, mount, and network namespaces |
-| [Inter-Machine Networking](docs/concepts/inter-machine-networking.md) | Connecting multiple kernels with bridges and clusters |
+| [The Boot Chain](docs/concepts/bootloader.md) | What happens between pressing power and seeing a prompt |
+| [Framebuffer](docs/concepts/framebuffer.md) | A text screen made of character cells, and drawing text and shapes on it |
 | [Interactive Tutorials](docs/concepts/tutorials.md) | Guided lessons that teach OS concepts hands-on |
+| [TUI Dashboard](docs/concepts/tui.md) | A live terminal dashboard that shows OS internals in real time |
 | [Web UI](docs/concepts/web-ui.md) | Browser-based terminal interface |
 
 ## Development

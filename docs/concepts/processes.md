@@ -9,7 +9,7 @@ Everything your computer does -- running a game, playing music, loading a web pa
 
 ---
 
-## What is a Process?
+## What Is a Process?
 
 A **program** is a set of instructions sitting in a file, like a homework assignment printed on paper. It does not do anything on its own. A **process** is what happens when someone actually starts working on that assignment.
 
@@ -236,7 +236,7 @@ That is `fork()`.
 
 The original student is called the **parent**. The copy is called the **child**. The child is a brand new process with its own PID, but it starts with copies of everything the parent had.
 
-### What gets copied
+### What Gets Copied
 
 | Resource | What happens |
 |----------|-------------|
@@ -248,7 +248,7 @@ The original student is called the **parent**. The copy is called the **child**.
 
 After the fork, the parent and child are independent. If the child writes to its memory, the parent's memory is not affected. They each have their own copy.
 
-### Why is forking useful?
+### Why Is Forking Useful?
 
 Forking is how an operating system creates new workers. A web server might fork a child process for every new visitor, so each visitor gets their own handler. If one child crashes, the others keep running.
 
@@ -285,7 +285,7 @@ That is what **threads** are for.
 
 If forking is like photocopying an entire student (desk, notes, pencil, everything), creating a thread is like giving one student a **second pair of hands**. Both pairs of hands share the same desk and the same notes. They can work on two things at the same time, and they can both see everything the other is doing.
 
-### Why threads are cheap
+### Why Threads Are Cheap
 
 When you fork, the [kernel](kernel-and-syscalls.md) has to copy all of the parent's [memory](memory.md) into new physical frames. That takes time and space. When you create a thread, no new memory is allocated at all. The thread just uses the memory that the process already has. That is why threads are called "lightweight."
 
@@ -298,15 +298,15 @@ worker = process.create_thread("worker-1")
 print(worker.name)  # worker-1
 ```
 
-### Why sharing is tricky
+### Why Sharing Is Tricky
 
 Sharing sounds great, but it comes with a catch. If both pairs of hands try to erase and write in the same spot at the same time, you get a mess. One hand erases while the other is writing, and the result is garbled nonsense.
 
 In programming, this is called a **race condition** -- the result depends on which thread happened to go first, and that can change every time you run the program. Race conditions are some of the hardest bugs to find because they do not happen consistently.
 
-The solution involves tools like **mutexes** (locks that only let one thread in at a time) and **semaphores** (counters that control access). Those are covered in [Synchronization](synchronization.md).
+The solution involves tools like **mutexes** (locks that only let one thread in at a time) and **semaphores** (counters that control access). Those are covered in [Synchronisation](synchronization.md).
 
-### Threads vs Fork -- When to use which
+### Threads vs Fork -- When to Use Which
 
 | | Fork | Thread |
 |---|------|--------|
@@ -342,7 +342,7 @@ Every process finishes with an **exit code** -- a number that tells the parent w
 
 In real Unix, you can check the last command's exit code with `$?`. In PyOS, the exit code is stored on the process object after execution.
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 PyOS comes with a few built-in programs you can run:
 
@@ -368,7 +368,7 @@ The `run` command does the full lifecycle behind the scenes: it creates a proces
 
 When a child process finishes, it does not just vanish. It still has information the parent might need -- like an exit code that says whether things went well. So the child becomes a **zombie**: it is dead (TERMINATED), its memory is freed, but its entry stays in the process table, holding its exit code like a receipt.
 
-### The milk analogy
+### The Milk Analogy
 
 Imagine you send your sibling to the corner shop to buy milk. They go, they buy it, they come back. But instead of putting the milk in the fridge themselves, they stand in the doorway holding the carton, waiting for you to take it from them. Until you take the milk, they are stuck in the doorway -- that is a zombie. Once you take the milk (collect the exit code), they can finally go sit down and the doorway is clear.
 
@@ -383,11 +383,11 @@ If a child has already finished (there is already a zombie), the collection happ
 
 In PyOS, because everything is single-threaded, "blocking" means the parent transitions to WAITING and records what it is waiting for. When the child later terminates, the kernel checks if the parent is waiting and wakes it up.
 
-### What happens to orphans?
+### What Happens to Orphans?
 
 If a process has no parent (or the parent has already been removed), it is an **orphan**. Orphans are cleaned up immediately when they terminate -- no zombie stage needed, because nobody is going to collect them.
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 `run` leaves a finished child behind, so `wait` can collect it straight away:
 
@@ -430,7 +430,7 @@ These metrics help answer important questions:
 - "Is the system getting work done?" (throughput — completed processes per second)
 - "Does the system feel responsive?" (low average response time)
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 Here it is after running `hello` and `counter`. PyOS is fast, so the times round to zero and the throughput is large; your numbers will differ:
 
@@ -479,7 +479,7 @@ Run `perf demo` for a guided walkthrough that creates processes and shows how th
 
 So far we've talked about **one** whiteboard -- one CPU, one student at a time. But modern computers have multiple CPUs (called **cores**). That is like a classroom with **several whiteboards**, each with its own queue of students.
 
-### How it works
+### How It Works
 
 Each whiteboard has its own line of waiting students and its own scheduling policy. A teacher (the `MultiCPUScheduler`) coordinates all the whiteboards:
 
@@ -487,7 +487,7 @@ Each whiteboard has its own line of waiting students and its own scheduling poli
 - Periodically, the teacher checks if one queue is much longer than the others. If so, they move a student from the crowded queue to a shorter one. This is called **load balancing**.
 - Some students have a preference -- maybe they're left-handed and whiteboard 2 is easier for them. That preference is called **CPU affinity**. The teacher respects it: a student pinned to whiteboard 2 won't be moved to whiteboard 0, even during load balancing.
 
-### Try it in the PyOS shell
+### Try It in the PyOS Shell
 
 The `pyos` command always starts with one CPU. To try two, start the kernel from Python with `num_cpus=2` and send it shell commands:
 
@@ -529,7 +529,7 @@ PID    CPU  STATE       NAME
 
 Each new process went to the CPU with the shorter line, so the queues are already even and `scheduler balance` has nothing to move. The `CPU` column in `ps` shows which CPU each process is on.
 
-### Under the hood
+### Under the Hood
 
 The `MultiCPUScheduler` wraps N `Scheduler` instances -- one per CPU. It exposes the same interface as a single-CPU scheduler (so existing code works unchanged), plus new methods for load balancing, affinity, and migration. Each per-CPU scheduler has its own ready queue, current process, and context-switch counter.
 
@@ -577,9 +577,12 @@ All of these pieces work together inside the [kernel](kernel-and-syscalls.md), w
 | **Migration** | Moving a process from one CPU's ready queue to another |
 | **MultiCPUScheduler** | A wrapper that coordinates N per-CPU schedulers with load balancing and affinity |
 
-## Where to Go Next
+## What's Next
 
-- [Memory](memory.md) -- How the OS hands out and protects memory for each process
+Next in the menu is [Memory](memory.md): how the OS hands out memory and keeps each program's memory private.
+
+Other pages that connect to this one:
+
 - [The Kernel](kernel-and-syscalls.md) -- The core of the OS and how programs talk to it
-- [Synchronization](synchronization.md) -- How threads share resources without stepping on each other
+- [Synchronisation](synchronization.md) -- How threads share resources without stepping on each other
 - [Users and Safety](users-and-safety.md) -- Permissions, signals, and deadlocks

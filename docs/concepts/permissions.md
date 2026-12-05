@@ -1,3 +1,8 @@
+---
+title: "How file permissions work: owners, groups and ACLs"
+description: "How an operating system decides who may read, write or run a file: owner, group and other bits plus access control lists, explained simply."
+---
+
 # Permissions, Groups, and ACLs
 
 ## What Are Permissions?
@@ -48,7 +53,7 @@ The cool thing is that one person can be in multiple groups, just like you might
 
 When a file belongs to a group, every member of that group gets the group's permissions. So if the `devs` group has read access to a config file, every developer can read it.
 
-### Try it in PyOS
+### Try It in PyOS
 
 ```
 groups add devs          # Create a group called "devs"
@@ -66,7 +71,7 @@ Not every file should be executable. A text document? No need to run that. But a
 
 Without the execute bit, a file is just data sitting there. With it, the file becomes something the computer can actually run as a program.
 
-### Try it in PyOS
+### Try It in PyOS
 
 ```
 touch /myprogram                         # Create a file
@@ -94,7 +99,7 @@ ACLs let you set permissions for _specific_ users or groups, without changing th
 
 And the **root** user (uid 0)? They always get in, no matter what. Root is like the school principal — every door is open.
 
-### Try it in PyOS
+### Try It in PyOS
 
 ```
 touch /secret.txt                        # Create a file
@@ -127,12 +132,6 @@ The idea is the same everywhere: **decide who can do what, and enforce it**.
 | `groups adduser uid gid` | Add a user to a group |
 | `groups removeuser uid gid` | Remove a user from a group |
 
-## Where to Go Next
-
-- [Users and Safety](users-and-safety.md) -- Users, signals, logging, and deadlocks
-- [Filesystem](filesystem.md) -- How files and directories are organised
-- [The Shell](shell.md) -- The `chmod`, `chown`, and `groups` commands
-
 ## Key Terms
 
 | Term | Definition |
@@ -145,3 +144,13 @@ The idea is the same everywhere: **decide who can do what, and enforce it**.
 | **GID** | Group Identifier -- a unique number for each group |
 | **ACL** | Access Control List -- extra fine-grained entries beyond the basic 9 bits |
 | **root** | The superuser (UID 0) who can bypass all permission checks |
+
+## What's Next
+
+Next in the menu is [Synchronisation](synchronization.md): how threads share things without tripping over each other.
+
+Other pages that connect to this one:
+
+- [Users and Safety](users-and-safety.md) -- Users, signals, logging, and deadlocks
+- [Filesystem](filesystem.md) -- How files and directories are organised
+- [The Shell](shell.md) -- The `chmod`, `chown`, and `groups` commands

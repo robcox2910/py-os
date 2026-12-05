@@ -1,3 +1,8 @@
+---
+title: "How containers work: namespaces explained"
+description: "How containers give a group of processes their own view of PIDs, files and the network, explained simply with a working OS in Python."
+---
+
 # Containers
 
 ## What Is a Container?
@@ -105,22 +110,22 @@ CREATED  ──>  RUNNING  ──>  STOPPED
 ## Try It in the Shell
 
 ```
-root@pyos $ container create web          # Create a new container
+root@pyos $ container create web
 Created container 'web' (state: created)
 
-root@pyos $ container create db           # Create another one
+root@pyos $ container create db
 Created container 'db' (state: created)
 
-root@pyos $ container list                # See all containers
+root@pyos $ container list
 NAME        STATE      PROCS  FS_ROOT
 web         created    0      /containers/web
 db          created    0      /containers/db
 
-root@pyos $ container exec web hello      # Run a program inside
+root@pyos $ container exec web hello
 VPID 1 in 'web':
 Hello from PyBin!
 
-root@pyos $ container info web            # See namespace details
+root@pyos $ container info web
 Container: web
   State: running
   Processes: 1
@@ -128,10 +133,25 @@ Container: web
   PID namespace: [1]
   Network: {'sockets': 0, 'dns_records': 0}
 
-root@pyos $ container destroy web         # Clean up
+root@pyos $ container destroy web
 Destroyed container 'web'
+```
 
-root@pyos $ container demo                # Run a full demonstration
+`container demo` runs the same steps for you. In a fresh session it prints:
+
+```
+root@pyos $ container demo
+=== Container Demo ===
+
+Created container 'web'
+Created container 'db'
+Ran 'hello' in web -> VPID 1: Hello from PyBin!
+
+2 container(s) active
+  web (running)
+  db (created)
+
+Containers cleaned up.
 ```
 
 ## Why Does This Matter?
@@ -145,12 +165,6 @@ Understanding namespaces (PID isolation, filesystem isolation, network
 isolation) is a big step towards understanding how modern cloud computing
 works.
 
-## Where to Go Next
-
-- [Processes](processes.md) -- How processes work inside and outside containers
-- [Filesystem](filesystem.md) -- Mount namespaces build on the filesystem
-- [Inter-Machine Networking](inter-machine-networking.md) -- Connecting containers across machines
-
 ## Key Terms
 
 | Term | Definition |
@@ -161,3 +175,13 @@ works.
 | **Mount namespace** | Gives the container its own filesystem root -- it can only see its own files |
 | **Network namespace** | Gives the container its own sockets and DNS -- network traffic is isolated |
 | **Virtual PID (VPID)** | The process ID as seen inside the container (different from the real PID) |
+
+## What's Next
+
+Next in the menu is [The Boot Chain](bootloader.md): what happens between pressing the power button and seeing a prompt.
+
+Other pages that connect to this one:
+
+- [Processes](processes.md) -- How processes work inside and outside containers
+- [Filesystem](filesystem.md) -- Mount namespaces build on the filesystem
+- [Inter-Machine Networking](inter-machine-networking.md) -- Connecting containers across machines

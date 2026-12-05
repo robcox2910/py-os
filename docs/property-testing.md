@@ -1,3 +1,8 @@
+---
+title: "Property-based testing an operating system with Hypothesis"
+description: "How PyOS uses Hypothesis property tests to check memory, slab and disk scheduling rules for every input, explained simply with a school caretaker."
+---
+
 # Property Testing (The Caretaker Who Checks Every Locker)
 
 ## The School Caretaker

@@ -294,7 +294,7 @@ OS handles moving data between the file and RAM automatically.
 
 ### Two Modes: Private vs Shared
 
-#### MAP_PRIVATE -- Your own photocopy
+#### MAP_PRIVATE -- Your Own Photocopy
 
 With MAP_PRIVATE, the OS hands you **your own copy** of the pages. You can
 scribble all over them, but your changes stay with you -- the original book is
@@ -305,7 +305,7 @@ When a process [forks](processes.md), private mmap pages get the same
 copy-on-write treatment as regular memory pages -- parent and child share until
 one of them writes.
 
-#### MAP_SHARED -- Everyone reads the same book
+#### MAP_SHARED -- Everyone Reads the Same Book
 
 With MAP_SHARED, multiple processes all look at the **same physical pages**.
 If one process writes "HELLO" at the top of page 3, every other process mapping
@@ -514,10 +514,11 @@ big, private chunk of memory -- even if the physical RAM is small and shared
 among many processes. That illusion is one of the most powerful tricks in all of
 computing.
 
----
+## What's Next
 
-## Where to Go Next
+Next in the menu is [Filesystem](filesystem.md): how files and folders are organised and kept safe on disk.
+
+Other pages that connect to this one:
 
 - [Processes](processes.md) -- How the OS runs programs and shares the processor
 - [What Is an OS?](what-is-an-os.md) -- The big picture of how an OS works
-- [Filesystem](filesystem.md) -- How files and folders are organized and stored

@@ -1,3 +1,8 @@
+---
+title: "PyOS shell reference: every command"
+description: "Every command in the PyOS shell, grouped by subsystem: files, processes, memory, users, networking, scheduling and more."
+---
+
 # Shell Reference
 
 Complete list of shell commands, grouped by subsystem. All commands are available in both the terminal REPL (`pyos`) and the web UI (`pyos-web`).
@@ -161,7 +166,7 @@ Quotes keep spaces inside one word (`echo "a  b"`), `$NAME` is replaced by a var
 
 | Command | Description |
 |---------|-------------|
-| `cluster create` | Initialize a cluster with this kernel |
+| `cluster create` | Initialise a cluster with this kernel |
 | `cluster add` | Add a new kernel to the cluster |
 | `cluster remove id` | Remove a kernel from the cluster |
 | `cluster list` | List all kernels (ID, state, pending packets) |
@@ -171,7 +176,7 @@ Quotes keep spaces inside one word (`echo "a  b"`), `$NAME` is replaced by a var
 | `cluster dns id host` | Look up a hostname on another kernel |
 | `cluster demo` | Run a cluster demonstration |
 
-## Synchronization
+## Synchronisation
 
 | Command | Description |
 |---------|-------------|

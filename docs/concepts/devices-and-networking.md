@@ -1,3 +1,8 @@
+---
+title: "How an OS talks to devices and networks"
+description: "Device drivers, inter-process communication, disk scheduling, sockets, DNS and HTTP, explained simply with a working operating system in Python."
+---
+
 # Devices and Networking: How the OS Talks to Hardware and the World
 
 Your computer is surrounded by stuff -- a screen, a keyboard, a printer, a
@@ -204,7 +209,7 @@ Here's how it works in PyOS:
    marks it "for deletion" and waits. Once the last process detaches, the
    memory is freed.
 
-#### The Synchronization Problem
+#### The Synchronisation Problem
 
 Here's the catch. Shared memory is the fastest IPC mechanism -- but it's also
 the most dangerous if you're not careful.
@@ -215,13 +220,13 @@ up with "MePizzting party at 3" -- a garbled mess. This is called a **race
 condition**.
 
 To prevent this, processes need a way to take turns. That's where
-[synchronization primitives](synchronization.md) come in -- mutexes,
+[synchronisation primitives](synchronization.md) come in -- mutexes,
 semaphores, and reader-writer locks can all coordinate access to shared
 memory. Think of it like a "WRITING -- DO NOT ERASE" sign that a student
 puts on the whiteboard while they're using it.
 
 Real operating systems face this exact same challenge. Shared memory gives you
-speed, but you have to be disciplined about synchronization. That's the
+speed, but you have to be disciplined about synchronisation. That's the
 trade-off.
 
 ### Pipes vs. Message Queues vs. Shared Memory -- When to Use Which?
@@ -233,7 +238,7 @@ trade-off.
   notifications."
 - Use **shared memory** when you need fast, random-access, bidirectional data
   sharing between processes. Think "shared spreadsheet" or "game state." Just
-  remember to add synchronization.
+  remember to add synchronisation.
 
 ---
 
@@ -290,7 +295,7 @@ reaches the top, it reverses and goes all the way down, picking up everyone on
 the way down.
 
 Nobody waits more than two full trips (one up, one down). There's no
-starvation -- everyone gets served eventually. The total distance traveled is
+starvation -- everyone gets served eventually. The total distance travelled is
 much better than FCFS because the elevator moves in a predictable sweep
 instead of zigzagging randomly.
 
@@ -652,13 +657,14 @@ stuff underneath. Your program says "send this data," and it doesn't need to
 know whether it's going to a printer, a pipe, a disk, or another computer
 halfway around the world.
 
----
+## What's Next
 
-## Where to Go Next
+Next in the menu is [TCP: Reliable Delivery](tcp.md): how TCP makes sure data arrives complete and in order.
+
+Other pages that connect to this one:
 
 - [What Is an OS?](what-is-an-os.md) -- The big picture of how an OS works
 - [Processes](processes.md) -- How the OS runs programs and shares the processor
 - [Memory](memory.md) -- How the OS hands out and protects memory
-- [Filesystem](filesystem.md) -- How files and folders are organized and stored
-- [TCP: Reliable Delivery](tcp.md) -- Three-way handshake, flow control, congestion control
+- [Filesystem](filesystem.md) -- How files and folders are organised and stored
 - [The Kernel](kernel-and-syscalls.md) -- The core of the OS and how programs talk to it

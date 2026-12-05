@@ -1,3 +1,8 @@
+---
+title: "Operating system diagrams: processes, memory and more"
+description: "Pictures of how an operating system works: process states, virtual memory, scheduling and system calls, drawn from a working OS in Python."
+---
+
 # Visual Guide
 
 Pictures are worth a thousand words. These diagrams show how the key parts of an operating system work, using the same concepts you'll find inside PyOS.

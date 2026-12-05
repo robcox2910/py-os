@@ -3,11 +3,17 @@ title: "Race conditions, locks and semaphores explained"
 description: "Why threads clash over shared data and how locks, semaphores and other primitives prevent race conditions and deadlock, with Python examples."
 ---
 
-# Synchronization
+# Synchronisation
+
+Imagine two people sharing one shopping list. Both read "eggs: 6", both decide
+to add one more, and both write "eggs: 7". They wanted two more eggs, but the
+list only went up by one. Programs hit the same problem when several
+**threads** (separate lines of work running at the same time inside one
+program) share data.
 
 When multiple threads share data, things can go wrong fast. Without coordination, two threads might update the same variable at the same time, creating a **race condition** -- the result depends on which thread happens to run first.
 
-Synchronization primitives solve this. They are the traffic lights and turnstiles of concurrent programming.
+Synchronisation primitives solve this. They are the traffic lights and turnstiles of concurrent programming.
 
 ## The Problem: Race Conditions
 
@@ -26,7 +32,7 @@ One increment was lost. This is a **data race**: both threads read the old value
 
 **Analogy: A bathroom lock.**
 
-A mutex is the simplest synchronization tool. Only one thread can hold it at a time. If another thread tries to acquire it, they wait in a queue until the holder releases it.
+A mutex is the simplest synchronisation tool. Only one thread can hold it at a time. If another thread tries to acquire it, they wait in a queue until the holder releases it.
 
 ```
 Thread A: acquire lock  -> success, enters critical section
@@ -334,15 +340,6 @@ No new syscall numbers were added for priority inheritance -- the existing `SYS_
 - **Reader-writer lock**: A configuration file that many threads read but only one thread updates
 - **Priority inheritance**: The Mars Pathfinder fix -- preventing high-priority tasks from starving when they need a mutex held by a low-priority task
 
-## Where to Go Next
-
-With synchronization in place, you have the tools to build higher-level patterns like thread-safe queues and barriers. These primitives are the building blocks of every concurrent system, from web servers to operating systems.
-
-- [Processes](processes.md) -- How threads live inside processes, plus fork, signals, and wait/waitpid
-- [Users and Safety](users-and-safety.md) -- Deadlock detection and how the OS keeps things safe
-- [Devices and Networking](devices-and-networking.md) -- IPC pipes and message queues that use these primitives under the hood
-- [The Shell](shell.md) -- The `mutex`, `semaphore`, and `rwlock` shell commands
-
 ## Key Terms
 
 | Term | Definition |
@@ -356,3 +353,16 @@ With synchronization in place, you have the tools to build higher-level patterns
 | **Deadlock** | Two or more threads stuck forever, each waiting for a lock the other holds |
 | **Priority inversion** | When a high-priority thread is blocked because a low-priority thread holds its lock |
 | **Priority inheritance** | Temporarily boosting a lock-holder's priority so higher-priority waiters are not starved |
+
+## What's Next
+
+With synchronisation in place, you have the tools to build higher-level patterns like thread-safe queues and barriers. These primitives are the building blocks of every concurrent system, from web servers to operating systems.
+
+Next in the menu is [Interrupts and Timers](interrupts.md): how hardware gets the CPU's attention, and how a timer makes programs take turns.
+
+Other pages that connect to this one:
+
+- [Processes](processes.md) -- How threads live inside processes, plus fork, signals, and wait/waitpid
+- [Users and Safety](users-and-safety.md) -- Deadlock detection and how the OS keeps things safe
+- [Devices and Networking](devices-and-networking.md) -- IPC pipes and message queues that use these primitives under the hood
+- [The Shell](shell.md) -- The `mutex`, `semaphore`, and `rwlock` shell commands

@@ -52,30 +52,30 @@ markdown_extensions:
 nav:
   - Home: index.md
   - "Tutorial: Build Your Own": tutorial.md
-  - Shell Reference: shell-reference.md
-  - Architecture: architecture.md
-  - Visual Guide: diagrams.md
   - Concepts:
-      - What Is an OS?: concepts/what-is-an-os.md
+      - "What Is an OS?": concepts/what-is-an-os.md
       - Processes: concepts/processes.md
       - Memory: concepts/memory.md
       - Filesystem: concepts/filesystem.md
       - The Kernel: concepts/kernel-and-syscalls.md
       - The Shell: concepts/shell.md
-      - Devices and Networking: concepts/devices-and-networking.md
       - Users and Safety: concepts/users-and-safety.md
-      - Interrupts and Timers: concepts/interrupts.md
-      - "TCP: Reliable Delivery": concepts/tcp.md
-      - Synchronization: concepts/synchronization.md
-      - The Boot Chain: concepts/bootloader.md
-      - Interactive Tutorials: concepts/tutorials.md
-      - Framebuffer: concepts/framebuffer.md
-      - TUI Dashboard: concepts/tui.md
-      - Web UI: concepts/web-ui.md
       - Permissions: concepts/permissions.md
+      - Synchronisation: concepts/synchronization.md
+      - Interrupts and Timers: concepts/interrupts.md
+      - Devices and Networking: concepts/devices-and-networking.md
+      - "TCP: Reliable Delivery": concepts/tcp.md
+      - Inter-Machine Networking: concepts/inter-machine-networking.md
       - Binary Loader: concepts/binary-loader.md
       - Containers: concepts/containers.md
-      - Inter-Machine Networking: concepts/inter-machine-networking.md
+      - The Boot Chain: concepts/bootloader.md
+      - Framebuffer: concepts/framebuffer.md
+      - Interactive Tutorials: concepts/tutorials.md
+      - TUI Dashboard: concepts/tui.md
+      - Web UI: concepts/web-ui.md
+  - Shell Reference: shell-reference.md
+  - Architecture: architecture.md
+  - Visual Guide: diagrams.md
   - Property Testing: property-testing.md
   # series-nav:start
   - The series:
