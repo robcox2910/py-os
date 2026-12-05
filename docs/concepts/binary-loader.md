@@ -25,7 +25,7 @@ Real operating systems use specific binary formats:
 |----|--------|-------------|
 | Linux | ELF | `\x7fELF` |
 | Windows | PE | `MZ` |
-| macOS | Mach-O | `\xfe\xed\xfa\xce` |
+| macOS | Mach-O | `FEEDFACE` or `FEEDFACF` (a 4-byte number) |
 
 The **magic bytes** are the first few bytes of the file. They're like a
 name tag that says "I'm a valid program!" — if the loader doesn't see the
@@ -129,9 +129,10 @@ but it's much easier to read and get right!
 
 ## Permission Check
 
-Before the loader executes a binary, it checks that the file has
-**execute permission** (the `x` bit). Without it, the OS refuses to
-run the program — even if the file contains valid bytecode.
+Before the `SYS_LOAD_BINARY` system call loads a binary, it checks that
+the file has **execute permission** (the `x` bit) for the current user.
+Without it, the OS refuses to load the program — even if the file contains
+valid bytecode.
 
 This is an important security feature. Just because a file *contains*
 instructions doesn't mean you should be allowed to *run* them. Think of
@@ -142,28 +143,41 @@ See [Permissions](permissions.md) for more about how permissions work.
 ## Try It in the Shell
 
 ```
-PyOS> compile list           # See available demo programs
-PyOS> compile hello          # Build the hello binary in /bin
-PyOS> run /bin/hello         # Load and execute it
+root@pyos $ compile list
+Available demos: adder, counter, hello
+
+root@pyos $ compile hello
+Compiled hello -> /bin/hello (41 bytes)
+
+root@pyos $ run /bin/hello
 Hello from PyBin!
+[exit code: 0]
 
-PyOS> hexdump /bin/hello     # See the raw bytes
-PyBin binary (33 bytes)
+root@pyos $ hexdump /bin/hello
+PyBin binary (41 bytes)
   Magic: b'PYBN'
-0000  50 59 42 4e 01 00 05 00 ...  PYBN....
+0000  50 59 42 4e 01 00 05 00 68 65 6c 6c 6f 02 00 00   PYBN....hello...
+0010  00 01 01 01 11 00 48 65 6c 6c 6f 20 66 72 6f 6d   ......Hello from
+0020  20 50 79 42 69 6e 21 08 00                         PyBin!..
 
-PyOS> compile counter        # Build the counter program
-PyOS> run /bin/counter       # Run it
+root@pyos $ compile counter
+Compiled counter -> /bin/counter (106 bytes)
+
+root@pyos $ run /bin/counter
 1
 2
 3
 4
 5
+[exit code: 0]
 ```
+
+In the hex dump you can spot the magic bytes `50 59 42 4e` (`PYBN`) at the
+start, the name `hello`, and the text `Hello from PyBin!`.
 
 ## Why Does This Matter?
 
-Every program you've ever used — games, browsers, editors — went through
+Most programs you use, such as games, browsers and editors, went through
 this process:
 
 1. Someone wrote **source code** (human-readable)
@@ -186,7 +200,7 @@ executed on *every* operating system.
 |------|-----------|
 | **Binary** | A file containing machine-readable instructions (as opposed to human-readable source code) |
 | **Loader** | The part of the OS that reads a binary file, checks it, and sets up the process to run it |
-| **Header** | Metadata at the start of a binary: magic number, version, and entry point |
+| **Header** | Metadata at the start of a binary (in PyBin: magic number, version, name and instruction count) |
 | **Magic number** | A fixed byte sequence at the start of a file that identifies its format |
 | **Entry point** | The memory address (or function name) where execution begins |
 | **exec** | The system call that replaces a process's code with a new program |

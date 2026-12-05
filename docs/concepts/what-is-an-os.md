@@ -101,7 +101,7 @@ work -- wings, engines, control surfaces, all of it.
 
 PyOS works the same way. By building and exploring it, you'll learn how real
 operating systems manage processes, memory, files, and more. And because it's
-written in Python (a language you already know!), you can actually read the code
+written in Python (a language many people learn first), you can actually read the code
 and understand what's happening at every step.
 
 ## The Major Parts of PyOS

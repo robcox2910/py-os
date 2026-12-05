@@ -34,7 +34,9 @@ Owning a file is not enough on its own. The system also tracks what you are *all
 | **Owner** (the person who made the file) | Maybe | Maybe |
 | **Everyone else** | Maybe | Maybe |
 
-Each of those four slots is either "yes" or "no." When you create a file, you decide the initial permissions. For example, you might say "I can read and write this file, but everyone else can only read it." That way, other users can look at your homework but they cannot change your answers.
+Each of those four slots is either "yes" or "no." For example, you might say "I can read and write this file, but everyone else can only read it." That way, other users can look at your homework but they cannot change your answers.
+
+This is the simple version. PyOS also has groups of users and a third permission, execute (run the file as a program). The [Permissions](permissions.md) page covers the full picture.
 
 ### The root User
 
@@ -47,19 +49,19 @@ On a real Unix system, root can do absolutely anything -- install programs, dele
 ### Try it in the PyOS shell
 
 ```
-PyOS> whoami
+root@pyos $ whoami
 root (uid=0)
 
-PyOS> adduser alice
+root@pyos $ adduser alice
 User 'alice' created (uid=1)
 
-PyOS> adduser bob
+root@pyos $ adduser bob
 User 'bob' created (uid=2)
 
-PyOS> su 2
+root@pyos $ su 2
 Switched to bob (uid=2)
 
-PyOS> whoami
+bob@pyos $ whoami
 bob (uid=2)
 ```
 
@@ -94,7 +96,7 @@ SIGSTOP and SIGCONT work together like a pause and play button. SIGSTOP freezes 
 
 ### User-Defined Signals: SIGUSR1 and SIGUSR2
 
-SIGUSR1 and SIGUSR2 are like **custom shoulder taps**. They have no built-in meaning -- the operating system does not do anything special when they arrive. By default, they are simply ignored.
+SIGUSR1 and SIGUSR2 are like **custom shoulder taps**. They have no built-in meaning. In PyOS, they are simply ignored by default. (Real Unix is stricter: a process that gets one without a handler is ended.)
 
 But a process can register a handler for them, and then they become a private communication channel. Imagine you and your friend agree: "If I tap you twice on the left shoulder, it means 'check your phone.'" That tap only means something because you both agreed on it.
 
@@ -105,8 +107,20 @@ In real Unix, programs use SIGUSR1 and SIGUSR2 for things like telling a server 
 Here is where it gets interesting. A process can set up a **signal handler** -- a function that runs automatically when a specific signal arrives. Think of it like telling a friend: "If someone taps me on the left shoulder, remind me to save my work before I turn around."
 
 ```python
-# "When I receive SIGTERM, run my cleanup function first"
-kernel.register_signal_handler(pid, SIGTERM, my_cleanup_function)
+from py_os.kernel import Kernel
+from py_os.process.signals import Signal
+
+kernel = Kernel()
+kernel.boot()
+
+
+def my_cleanup() -> None:
+    print("Saving my work before I stop...")
+
+
+# "When process 1 receives SIGTERM, run my cleanup function instead"
+kernel.register_signal_handler(1, Signal.SIGTERM, my_cleanup)
+kernel.send_signal(1, Signal.SIGTERM)  # prints: Saving my work before I stop...
 ```
 
 When SIGTERM arrives, instead of the default action (terminating the process), the handler runs *instead*. The process stays alive. Maybe the handler saves a file. Maybe it sends a goodbye message. Maybe it decides to keep running. The handler **replaces** the default action -- this is exactly how real Unix works.
@@ -138,18 +152,23 @@ Not every event is equally important. The logger uses **levels** to mark how ser
 
 Think of it this way. DEBUG is like the security camera footage of a student walking through the hallway -- nothing interesting, but useful if you need to retrace someone's steps. INFO is the morning announcement that school is open. WARNING is a note that the library is almost full and might need to start turning people away. ERROR is the fire alarm going off.
 
-Every [system call](kernel-and-syscalls.md) gets logged at the DEBUG level. Boot events get logged at INFO. This means the log can get very long very quickly, which is why the levels exist -- you can filter for just WARNINGs and ERRORs when you do not need all the tiny details.
+Every [system call](kernel-and-syscalls.md) gets logged at the DEBUG level. The end of boot gets logged at INFO. This means the log can get very long very quickly, which is why the levels exist -- you can filter for just WARNINGs and ERRORs when you do not need all the tiny details.
 
 ### Try it in the PyOS shell
 
+Here is the start of the log after typing `whoami`:
+
 ```
-PyOS> log
-[INFO] System booted at tick 0
-[INFO] User 'root' logged in
-[DEBUG] SYS_CREATE_PROCESS: pid=1 name='init'
-[DEBUG] SYS_EXEC: pid=1 program='hello'
-[WARNING] Memory usage at 85%
+root@pyos $ log
+[INFO] kernel: Kernel boot complete
+[DEBUG] syscall: syscall SYS_WHOAMI
+[DEBUG] syscall: syscall SYS_WHOAMI
+[DEBUG] syscall: syscall SYS_STRACE_STATUS
+...
 ```
+
+You'll see lots of `SYS_WHOAMI` lines: the shell asks "who am I?" every time it
+draws the prompt.
 
 The `log` command shows you the kernel's log. It is like pulling up the security footage and scrolling through it. When something goes wrong and you are not sure why, the log is your best friend.
 
@@ -177,9 +196,9 @@ A deadlock can only happen when ALL four of these conditions are true at the sam
 
 Break any ONE of these four conditions and deadlocks become impossible.
 
-### Prevention: The Banker's Algorithm
+### Avoidance: The Banker's Algorithm
 
-One approach to dealing with deadlocks is to prevent them from ever happening. The most famous prevention method is called the **Banker's Algorithm**, and the analogy is right there in the name.
+One approach to dealing with deadlocks is to steer around them, so they never happen. The most famous way to do this is called the **Banker's Algorithm**, and the analogy is right there in the name.
 
 Imagine a small-town banker who gives out loans. The banker has a limited amount of money in the vault. Several customers want loans, and the banker knows the maximum each customer might eventually need. Before approving any new loan, the banker asks: "If I give this loan, will I still have enough money left to make sure *everyone* can eventually pay me back?"
 
@@ -187,7 +206,7 @@ If the answer is yes, the loan is **safe** -- go ahead and approve it. If the an
 
 The OS does the same thing with resources (like [memory](memory.md) or access to devices). Before granting a resource to a process, it checks: "If I give this out, is there still a sequence where every process can finish?" If yes, grant it. If no, make the process wait.
 
-The downside of prevention is that it is *conservative*. Sometimes the banker says "no" even when things would have been fine. But the upside is powerful: deadlocks literally cannot happen.
+The downside of avoidance is that it is *conservative*. Sometimes the banker says "no" even when things would have been fine. But the upside is powerful: deadlocks literally cannot happen.
 
 ### Detection: Find and Fix
 
@@ -199,27 +218,60 @@ This approach is more permissive -- processes are never told "no" just in case. 
 
 ### Two Philosophies
 
-| | Prevention (Banker's) | Detection |
+| | Avoidance (Banker's) | Detection |
 |---|---|---|
 | **When it checks** | Before granting a resource | After the fact, periodically |
 | **Can deadlocks happen?** | No, never | Yes, but they get caught |
 | **Downside** | Sometimes says "no" unnecessarily | A process might get killed to break the deadlock |
 | **Best for** | Systems where deadlocks are unacceptable (medical, aviation) | Systems where occasional recovery is fine |
 
-### Try it in the PyOS shell
+### Try it in Python
+
+PyOS's `ResourceManager` (in `sync/deadlock.py`) does both jobs. Here two processes each grab one of two resources, then each needs the other's:
+
+```python
+from py_os.sync.deadlock import ResourceManager
+
+rm = ResourceManager()
+rm.add_resource("Printer", total=1)
+rm.add_resource("Scanner", total=1)
+
+# Each process says up front it may need one of each.
+for pid in (1, 2):
+    rm.declare_max(pid=pid, resource="Printer", maximum=1)
+    rm.declare_max(pid=pid, resource="Scanner", maximum=1)
+
+rm.request(1, "Printer", 1)  # process 1 grabs the printer
+rm.request(2, "Scanner", 1)  # process 2 grabs the scanner
+
+print(rm.detect_deadlock())  # {1, 2}: both are stuck
+```
+
+The banker would have refused the second grab. `request_safe` asks first and only grants a request that keeps the system safe:
+
+```python
+from py_os.sync.deadlock import ResourceManager
+
+rm = ResourceManager()
+rm.add_resource("Printer", total=1)
+rm.add_resource("Scanner", total=1)
+for pid in (1, 2):
+    rm.declare_max(pid=pid, resource="Printer", maximum=1)
+    rm.declare_max(pid=pid, resource="Scanner", maximum=1)
+
+print(rm.request_safe(1, "Printer", 1))  # True: process 1 can still finish
+print(rm.request_safe(2, "Scanner", 1))  # False: this could lead to deadlock
+```
+
+In the shell, `resources` lists the resources the kernel's manager knows about and `deadlock` runs the check. A freshly booted PyOS has no resources registered, so you'll see:
 
 ```
-PyOS> resources
-Resource Allocation Table:
-  Process 1 holds: [Printer]  waiting for: [Scanner]
-  Process 2 holds: [Scanner]  waiting for: [Printer]
+root@pyos $ resources
+No resources registered.
 
-PyOS> deadlock
-Deadlock detected! Processes 1 and 2 are in a circular wait.
+root@pyos $ deadlock
+No deadlock detected — system is safe.
 ```
-
-- `resources` -- shows you which processes are holding which resources and what they are waiting for.
-- `deadlock` -- checks the current state for circular waits and tells you if any processes are stuck.
 
 ---
 
@@ -233,7 +285,7 @@ These four systems work together to keep the operating system running safely and
 
 **Logging** records everything that happens so you can figure out what went wrong after the fact. Every system call, every boot event, every error gets written down.
 
-**Deadlock handling** prevents or detects situations where processes get permanently stuck waiting for each other, keeping the system from freezing up.
+**Deadlock handling** avoids or detects situations where processes get permanently stuck waiting for each other, keeping the system from freezing up.
 
 Together with [processes](processes.md), [memory management](memory.md), the [filesystem](filesystem.md), and the [kernel](kernel-and-syscalls.md), these pieces form the safety net that lets dozens of programs run at the same time without stepping on each other's toes.
 
@@ -258,7 +310,7 @@ Together with [processes](processes.md), [memory management](memory.md), the [fi
 | **Log level** | A label (DEBUG, INFO, WARNING, ERROR) indicating how serious a log entry is |
 | **Deadlock** | A situation where two or more processes are stuck waiting for each other forever |
 | **Mutual exclusion** | A resource can only be used by one process at a time |
-| **Banker's Algorithm** | A deadlock prevention method that checks whether granting a resource is safe |
+| **Banker's Algorithm** | A deadlock avoidance method that checks whether granting a resource is safe |
 | **Circular wait** | A cycle of processes where each is waiting for the next one in the circle |
 
 ## Where to Go Next

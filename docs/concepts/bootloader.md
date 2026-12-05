@@ -105,21 +105,28 @@ before it):
 [OK] Logger
 [OK] Memory manager (64 frames)
 [OK] Slab allocator
+[OK] Swap space (LRU)
 [OK] File system (journaled)
 [OK] User manager
 [OK] Environment
 [OK] Device manager
+[OK] Framebuffer (40x12)
 [OK] DNS resolver
 [OK] Network stack
+[OK] Interrupt controller + timer
+[OK] TCP stack
 [OK] Sync primitives
 [OK] Scheduler (FCFS)
 [OK] /proc filesystem
-[OK] Init process (PID ...)
+[OK] Init process (PID 1)
+[OK] /bin (3 programs)
+[OK] Container manager
 ```
 
-This is exactly what we covered in the
-[Kernel and System Calls](kernel-and-syscalls.md) page -- the boot sequence
-hasn't changed, we've just made it visible through the boot log.
+This is the boot sequence from the
+[Kernel and System Calls](kernel-and-syscalls.md) page, made visible through
+the boot log. (A few steps, such as the deadlock and priority helpers, start
+quietly and don't print a line.)
 
 ---
 
@@ -161,10 +168,11 @@ you can see exactly what happened during startup.
 PyOS has the same command:
 
 ```
-$ dmesg
+root@pyos $ dmesg
 [OK] Logger
 [OK] Memory manager (64 frames)
 [OK] Slab allocator
+[OK] Swap space (LRU)
 [OK] File system (journaled)
 ...
 ```
@@ -182,6 +190,10 @@ boot: the init process PID, system uptime, and kernel version.
 Here's how the REPL brings everything together:
 
 ```python
+from py_os.bootloader import Bootloader
+from py_os.repl import format_boot_log
+from py_os.shell import Shell
+
 bootloader = Bootloader()
 kernel = bootloader.boot()    # POST -> load image -> kernel.boot()
 shell = Shell(kernel=kernel)

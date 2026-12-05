@@ -43,9 +43,9 @@ are watching the real operating system in action.
 From the PyOS shell, use the `learn` command:
 
 ```
-PyOS> learn              # list all available lessons
-PyOS> learn processes    # run the processes lesson
-PyOS> learn all          # run every lesson in order
+root@pyos $ learn              # list all available lessons
+root@pyos $ learn processes    # run the processes lesson
+root@pyos $ learn all          # run every lesson in order
 ```
 
 Tab completion works too -- type `learn p` and press Tab to complete

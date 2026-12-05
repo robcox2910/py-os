@@ -72,6 +72,6 @@ graph LR
 
 - Each process thinks it has its own private memory (virtual pages).
 - The **page table** translates virtual page numbers to physical frame numbers.
-- Not every page needs to be in physical memory at once. Page 2 has been **swapped** to disk because we ran out of room.
+- Not every page needs to be in physical memory at once. Page 2 was **swapped** out to disk earlier, when memory was full.
 - Frame 1 is **free** -- available for the next page that needs to be loaded.
 - When the process accesses Page 2, a **page fault** occurs: the OS loads it from swap into a free frame and updates the page table.

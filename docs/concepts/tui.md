@@ -40,12 +40,12 @@ of text. You get visual structure without needing a graphics system.
 - They work over **SSH** -- you can monitor a remote server from anywhere
 - They're fast -- no heavy graphics libraries needed
 - They're accessible -- any terminal can display them
-- They look great -- modern TUI frameworks like Textual make beautiful interfaces
+- They can look good -- modern TUI frameworks like Textual draw tidy, colourful layouts
 
 ## How It Works
 
 The PyOS TUI dashboard uses the [Textual](https://textual.textualize.io/)
-framework, which is Python's most popular library for building rich terminal
+framework, a popular Python library for building rich terminal
 applications.
 
 The dashboard:
@@ -59,7 +59,7 @@ The dashboard:
 
 ```bash
 # Install with the TUI extra
-pip install fromscratch-pyos[tui]
+pip install "fromscratch-pyos[tui]"
 
 # Launch the dashboard
 pyos-tui

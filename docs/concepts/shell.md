@@ -43,23 +43,29 @@ So how does the shell know what `ls` or `mkdir` means? It uses something
 called a **dispatch table**. That's a fancy name for a Python dictionary that
 maps command names to functions.
 
-It looks something like this:
+In PyOS the commands are split into groups (files, processes, memory, and so
+on), one file per group in `shell/commands/`. Each group lists its commands in
+a `COMMANDS` table of (name, method) pairs. Here is the start of the one for
+files:
 
 ```python
-commands = {
-    "ls":    self._cmd_ls,
-    "mkdir": self._cmd_mkdir,
-    "cat":   self._cmd_cat,
+COMMANDS = (
+    ("ls", _cmd_ls),
+    ("mkdir", _cmd_mkdir),
+    ("touch", _cmd_touch),
     # ... and so on
-}
+)
 ```
+
+When the shell starts, it gathers every group's table into one big dictionary
+from command name to method.
 
 When you type `ls /`, the shell splits that into the command name (`ls`) and
 the arguments (`/`). It looks up `"ls"` in the dictionary, finds the matching
 function, and calls it with the arguments. Done.
 
-Want to add a brand new command to PyOS? Write a function that does the thing,
-then add one line to the dictionary. That's it. No long chain of
+Want to add a brand new command to PyOS? Write a method that does the thing,
+then add one line to its group's `COMMANDS` table. That's it. No long chain of
 `if`/`elif`/`else` -- just a clean dictionary lookup.
 
 Here are the commands grouped by what they do. You don't need to memorize them
@@ -183,7 +189,10 @@ Pipes work exactly like that. The `|` character connects commands so that the
 output of one becomes the input of the next.
 
 ```
-ls / | grep txt | wc
+root@pyos $ touch /a.txt
+root@pyos $ touch /b.txt
+root@pyos $ ls / | grep txt | wc
+2 lines
 ```
 
 Here's what happens step by step:
@@ -243,6 +252,10 @@ echo dear diary >> /diary.txt
 echo today was great >> /diary.txt
 ```
 
+One thing to watch: PyOS's `>>` adds the new text straight after the old text,
+without starting a new line, so `cat /diary.txt` shows
+`dear diarytoday was great`. Real shells put each `echo` on its own line.
+
 Think of `>>` as "keep writing where I left off" and `>` as "start a brand new
 page." If you're building a log file where you want to add entries over time,
 `>>` is what you want.
@@ -250,10 +263,14 @@ page." If you're building a log file where you want to add entries over time,
 ### Input redirection (`<`)
 
 The `<` operator goes the other direction. Instead of redirecting output, it
-redirects **input** -- it feeds the contents of a file into a command:
+redirects **input** -- it feeds the contents of a file into a command. First
+make a file to read (`write` needs the file to exist, so `touch` it first):
 
 ```
-grep apple < /fruits.txt
+root@pyos $ touch /fruits.txt
+root@pyos $ write /fruits.txt apple pie
+root@pyos $ grep apple < /fruits.txt
+apple pie
 ```
 
 This is like saying "open that file and read it out loud to `grep`." The
@@ -261,7 +278,8 @@ This is like saying "open that file and read it out loud to `grep`." The
 works with any pipe-aware command like `grep` or `wc`:
 
 ```
-wc < /fruits.txt
+root@pyos $ wc < /fruits.txt
+1 lines
 ```
 
 You can even combine input and output redirection:
@@ -350,16 +368,17 @@ A while loop is like a traffic light. Keep going as long as the light is green.
 The moment it turns red, stop.
 
 ```bash
+touch /flag
 while cat /flag
 do
-  echo "still going"
+  echo still going
   rm /flag
 done
 ```
 
 Here's what happens:
 
-1. The shell runs `cat /flag`. If it succeeds (the file exists), the light is
+1. `touch /flag` makes the flag file. Then the shell runs `cat /flag`. If it succeeds (the file exists), the light is
    "green" -- enter the loop body.
 2. Inside the body, we echo a message and delete the flag file.
 3. Back to the top: try `cat /flag` again. This time it fails (file is gone),
@@ -398,18 +417,19 @@ The shell takes each item after `in`, assigns it to the variable `FRUIT`, and
 runs the body once. Then it assigns the next item and runs the body again, until
 the list is exhausted.
 
-You can use a variable for the list, too:
+You can put a variable in the list, too:
 
 ```bash
-export COLORS="red green blue"
-for C in $COLORS
+export FIRST=red
+for C in $FIRST green blue
 do
   echo $C
 done
 ```
 
-The `$COLORS` variable gets expanded to `red green blue`, and the loop iterates
-over those three words.
+The shell replaces `$FIRST` with `red` before the loop starts, so the loop goes
+over `red`, `green` and `blue`. (A PyOS variable holds one word: `export` has no
+quotes, so `export COLORS="red green blue"` would keep only `"red`.)
 
 ### Nesting
 
@@ -442,15 +462,16 @@ mini-script -- the same technique that makes the whole scripting engine work.
 What if you accidentally write a while loop whose condition never fails?
 
 ```bash
+touch /always-exists
 while cat /always-exists
 do
-  echo "forever!"
+  echo forever!
 done
 ```
 
 In a real OS, this would run until you kill the process (Ctrl+C). In PyOS, we
 have a built-in safety limit: **1,000 iterations**. If a loop hits this limit,
-it stops and reports an error. This prevents your scripts from running away and
+it stops and reports `Error: loop exceeded 1000 iterations limit`. This prevents your scripts from running away and
 freezing the system.
 
 ### All loop commands
@@ -518,6 +539,10 @@ block. If it fails, it runs the `else` block. The `else` part is optional --
 you can leave it out. `fi` marks the end (it's `if` spelled backwards, which
 is a real thing that actual Unix shells do).
 
+Variables like `$NAME` are only filled in when the shell runs a script (with
+`source`, or from Python with `shell.run_script(...)`). At the normal prompt,
+`echo $NAME` prints `$NAME` as it is.
+
 **source** runs a script from a file. If you saved the script above to
 `/scripts/setup.sh`, you could run it with:
 
@@ -552,11 +577,11 @@ of showing its output right away, the shell captures it silently and gives you
 a job notification:
 
 ```
-> run hello &
-[1] 42
+root@pyos $ run hello &
+[1] 2
 ```
 
-That `[1]` is the **job number** and `42` is the process ID. The program has
+That `[1]` is the **job number** and `2` is the process ID (PID). The program has
 already finished -- its output is waiting for you whenever you're ready to look
 at it.
 
@@ -582,9 +607,9 @@ Once a job is running in the background, you have two ways to get its output:
 output. This also removes the job from the list.
 
 ```
-> run hello &
-[1] 42
-> fg 1
+root@pyos $ run hello &
+[1] 2
+root@pyos $ fg 1
 Hello from PyOS!
 [exit code: 0]
 ```
@@ -594,11 +619,14 @@ forward." Use `waitjob` to see all jobs, or `waitjob <job_id>` for a specific
 one. Either way, the jobs are removed after you collect them.
 
 ```
-> run hello &
-[1] 42
-> run counter &
-[2] 43
-> waitjob
+root@pyos $ run hello &
+[1] 2
+root@pyos $ run counter &
+[2] 3
+root@pyos $ jobs
+[1] done hello (pid=2)
+[2] done counter (pid=3)
+root@pyos $ waitjob
 [1] hello:
 Hello from PyOS!
 [exit code: 0]
@@ -683,8 +711,8 @@ completion works the same way. Start typing a command, press the **Tab** key,
 and the shell fills in the rest for you. If there's more than one possibility,
 press Tab twice to see all the options.
 
-For example, type `he` and press Tab -- the shell completes it to `help`
-because that's the only command starting with "he". Type `ls /` and press Tab
+For example, type `pst` and press Tab -- the shell completes it to `pstree`
+because that's the only command starting with "pst". Type `ls /` and press Tab
 -- you'll see every file and directory in the root folder.
 
 Tab completion isn't just for commands. It works in several contexts depending
@@ -722,9 +750,10 @@ Environment variables are like sticky notes on your desk. Each one has a name
 and a value, and they store settings that any program can read:
 
 ```
-USER=rob
+root@pyos $ env
 HOME=/root
-PATH=/bin
+PATH=/bin:/usr/bin
+USER=root
 ```
 
 To set one:
@@ -739,24 +768,26 @@ To see all of them:
 env
 ```
 
-To use one in a command, put a `$` in front of the name:
+To use one in a script, put a `$` in front of the name:
 
 ```
 echo $GREETING
 ```
 
-That prints `hello`.
+In a script, that prints `hello`. (As the Scripting section says, the normal
+prompt doesn't fill in variables yet, so typed there it prints `$GREETING`.)
 
-Here's something neat: when you `fork` a process (create a copy of it), the
-child process gets its own **copy** of all the environment variables. If the
-child changes a variable, the parent's copy stays the same. It's like
+In real operating systems, when you `fork` a process (create a copy of it),
+the child process gets its own **copy** of all the environment variables. If
+the child changes a variable, the parent's copy stays the same. It's like
 photocopying all your sticky notes for a coworker -- they can scribble on
-their copies all they want, and your originals are untouched.
+their copies all they want, and your originals are untouched. That's how
+parent processes pass settings to their children without the children
+messing up the parent's settings.
 
-This is actually an important concept in real operating systems. It's how
-parent processes pass configuration to their children without worrying about
-the children messing up the parent's settings. The
-[kernel](kernel-and-syscalls.md) handles the copying when a fork happens.
+PyOS keeps this simpler: the whole system shares one set of environment
+variables, and `fork` doesn't copy them. (The `Environment` class in `env.py`
+has a `copy()` method, ready for the day it does.)
 
 ## Putting It All Together
 

@@ -39,9 +39,15 @@ Client                         Server
 In PyOS:
 
 ```
-tcp listen 80
-tcp connect 5000 80
+root@pyos $ tcp listen 80
+Listening on port 80 (listener_id=1)
+
+root@pyos $ tcp connect 5000 80
+Connection 2 opened (state: ESTABLISHED)
 ```
+
+The handshake happens inside `tcp connect`. You get two connected ends: number
+2 is the client's end (port 5000) and number 3 is the server's end (port 80).
 
 ## Sequence Numbers and Acknowledgements
 
@@ -103,18 +109,28 @@ cwnd
   +----------------------------> time
 ```
 
-In PyOS, you can see the congestion state:
+In PyOS, you can see the congestion state of a connection. Here is the
+client's end, just after connecting:
 
 ```
-tcp info 1
-
-Connection 1:
-  State:            ESTABLISHED
-  cwnd:             4
-  ssthresh:         16
-  effective_window: 4
-  unacked:          0
+root@pyos $ tcp info 2
+TCP Connection 2:
+  conn_id: 2
+  state: ESTABLISHED
+  local_port: 5000
+  remote_port: 80
+  send_next: 1
+  send_unacked: 1
+  recv_next: 1
+  cwnd: 1
+  ssthresh: 16
+  send_window: 8
+  recv_window: 8
+  effective_window: 1
+  unacked: 0
 ```
+
+`cwnd` starts at 1 (slow start), and `ssthresh` is 16.
 
 ## The Effective Window
 
@@ -184,7 +200,7 @@ Or experiment manually:
 ```
 tcp listen 80              # Server listens on port 80
 tcp connect 5000 80        # Client connects from port 5000
-tcp send 2 "Hello!"        # Send data on connection 2
+tcp send 2 Hello!          # Send data on connection 2
 tcp recv 3                 # Receive data on connection 3
 tcp info 2                 # See congestion/flow control state
 tcp close 2                # Graceful close
@@ -200,7 +216,7 @@ tcp demo
 ## Where to Go Next
 
 - [Interrupts and Timers](interrupts.md) -- How hardware events get the CPU's attention
-- [Devices and Networking](devices-and-networking.md) -- Sockets, DNS, and HTTP built on top of TCP
+- [Devices and Networking](devices-and-networking.md) -- Sockets, DNS, and HTTP
 - [The Shell](shell.md) -- The `tcp` shell commands for hands-on experimentation
 
 ## Key Terms

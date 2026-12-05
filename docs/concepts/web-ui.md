@@ -38,7 +38,7 @@ The web server exposes three endpoints:
 Install the optional ``web`` extra, then start the server:
 
 ```bash
-pip install fromscratch-pyos[web]
+pip install "fromscratch-pyos[web]"
 pyos-web
 ```
 
@@ -47,8 +47,9 @@ commands -- just like the regular terminal, but in your browser!
 
 ## Why a Web UI?
 
-A web interface makes PyOS accessible to anyone with a browser.  You
-do not need to install Python or know how to use a terminal.  It is
+A web interface makes PyOS easy to try from a browser. You still need
+Python and a terminal to install and start the server, but after that
+everything happens in the browser window.  It is
 also a great example of the **client-server model** -- the same
 pattern used by every website you visit.
 

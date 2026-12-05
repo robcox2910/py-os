@@ -58,7 +58,7 @@ class _Inode:
     inode_number: int
     file_type: FileType      # FILE, DIRECTORY, or SYMLINK
     data: bytes = b""        # file contents (or symlink target path)
-    children: dict[str, int] # name -> inode number (for directories)
+    children: dict[str, int] = field(default_factory=dict)  # name -> inode number (for directories)
     link_count: int = 1      # how many names point to this inode
 ```
 
@@ -93,7 +93,9 @@ Each step is a lookup: "does this directory have something called X?" If the
 answer is yes, you follow the inode number and keep going. If the answer is no,
 you get a `FileNotFoundError` -- the path is broken somewhere along the way.
 
-In `fs/filesystem.py`, the `_resolve` method does exactly this:
+In `fs/filesystem.py`, the `_resolve` method does this. Here it is with the
+symbolic-link handling taken out (we'll meet symbolic links further down this
+page):
 
 ```python
 def _resolve(self, path: str) -> _Inode | None:
@@ -153,12 +155,16 @@ hello.txt → 5      ref.txt → 5      ← same inode!
 In PyOS:
 
 ```python
+from py_os.fs.filesystem import FileSystem
+
+fs = FileSystem()
+fs.create_dir("/docs")
 fs.create_file("/hello.txt")
 fs.write("/hello.txt", b"Hi!")
 fs.link("/hello.txt", "/docs/ref.txt")
 
 # Both names read the same data:
-fs.read("/docs/ref.txt")   # b"Hi!"
+print(fs.read("/docs/ref.txt"))   # b'Hi!'
 ```
 
 **Rules for hard links:**
@@ -176,13 +182,17 @@ time you create a hard link, the count goes up. Every time you delete a name,
 the count goes down. The inode (and its data) is only freed when the count hits
 zero.
 
-```
-fs.stat("/hello.txt").link_count   # 1  (just created)
+```python
+from py_os.fs.filesystem import FileSystem
+
+fs = FileSystem()
+fs.create_file("/hello.txt")
+print(fs.stat("/hello.txt").link_count)   # 1  (just created)
 fs.link("/hello.txt", "/alias.txt")
-fs.stat("/hello.txt").link_count   # 2  (two names now)
+print(fs.stat("/hello.txt").link_count)   # 2  (two names now)
 fs.delete("/hello.txt")
-fs.stat("/alias.txt").link_count   # 1  (one name left, data still alive)
-fs.delete("/alias.txt")            # link_count → 0, inode freed
+print(fs.stat("/alias.txt").link_count)   # 1  (one name left, data still alive)
+fs.delete("/alias.txt")                   # link_count -> 0, inode freed
 ```
 
 ### Symbolic Links (Symlinks)
@@ -192,11 +202,15 @@ the same inode number, it creates a **new inode** whose data is the *path* to
 the target. It is like a shortcut file that says "go look over there".
 
 ```python
+from py_os.fs.filesystem import FileSystem
+
+fs = FileSystem()
 fs.create_file("/target.txt")
+fs.write("/target.txt", b"hello")
 fs.symlink("/target.txt", "/shortcut.txt")
 
-fs.readlink("/shortcut.txt")   # "/target.txt"
-fs.read("/shortcut.txt")       # reads /target.txt's data (followed the link)
+print(fs.readlink("/shortcut.txt"))   # /target.txt
+print(fs.read("/shortcut.txt"))       # b'hello' (it followed the link)
 ```
 
 The filesystem follows symlinks **automatically** during path resolution. When
@@ -221,9 +235,15 @@ it has followed. If the count exceeds `MAX_SYMLINK_DEPTH` (40, matching Linux),
 it raises an error: "Too many levels of symbolic links".
 
 ```python
-fs.symlink("/b", "/a")   # /a → /b
-fs.symlink("/a", "/b")   # /b → /a (circular!)
-fs.stat("/a")             # OSError: Too many levels of symbolic links
+from py_os.fs.filesystem import FileSystem
+
+fs = FileSystem()
+fs.symlink("/b", "/a")   # /a -> /b
+fs.symlink("/a", "/b")   # /b -> /a (circular!)
+try:
+    fs.stat("/a")
+except OSError as error:
+    print(error)          # Too many levels of symbolic links
 ```
 
 ### stat vs. lstat
@@ -234,8 +254,14 @@ what `lstat()` does: it returns the symlink's own inode info (type=SYMLINK,
 size=length of the target path) without following it.
 
 ```python
-fs.stat("/shortcut.txt").file_type    # FileType.FILE (the target)
-fs.lstat("/shortcut.txt").file_type   # FileType.SYMLINK (the link itself)
+from py_os.fs.filesystem import FileSystem, FileType
+
+fs = FileSystem()
+fs.create_file("/target.txt")
+fs.symlink("/target.txt", "/shortcut.txt")
+
+print(fs.stat("/shortcut.txt").file_type is FileType.FILE)      # True (the target)
+print(fs.lstat("/shortcut.txt").file_type is FileType.SYMLINK)  # True (the link itself)
 ```
 
 ### Deleting Links
@@ -271,8 +297,8 @@ format back into live data).
 
 ### JSON: Our "Photograph" Format
 
-Our "photographs" are saved as **JSON** -- a simple text format that looks like
-this:
+Our "photographs" are saved as **JSON** -- a simple text format. Here is a
+filesystem holding one file, `homework.txt`, that contains `Hello world`:
 
 ```json
 {
@@ -282,13 +308,15 @@ this:
       "inode_number": 0,
       "file_type": "directory",
       "data": "",
-      "children": {"homework.txt": 1}
+      "children": {"homework.txt": 1},
+      "link_count": 1
     },
     "1": {
       "inode_number": 1,
       "file_type": "file",
       "data": "SGVsbG8gd29ybGQ=",
-      "children": {}
+      "children": {},
+      "link_count": 1
     }
   }
 }
@@ -422,7 +450,7 @@ When you recover from a crash, three things happen:
    we throw them away.
 
 ```
-journal recover    →  "Recovery complete: replayed 3 transactions"
+journal recover    →  "Recovery complete: replayed 2 transactions"
 ```
 
 The result? Your filesystem is back to a consistent state, with all completed
@@ -445,17 +473,28 @@ the simpler approach, and it works great.
 You can experiment with crash recovery in the PyOS shell:
 
 ```
-touch /important.txt              # create a file
-write /important.txt secret data  # write to it
-journal checkpoint                # save a known-good state
-touch /experiment.txt             # create another file
-write /experiment.txt testing     # write some data
-journal crash                     # simulate a power failure!
-cat /important.txt                # still here (was checkpointed)
-cat /experiment.txt               # Error! (but was committed...)
-journal recover                   # replay committed transactions
-cat /experiment.txt               # back! recovered from the journal
+root@pyos $ touch /important.txt
+root@pyos $ write /important.txt secret data
+root@pyos $ journal checkpoint
+Checkpoint created
+root@pyos $ touch /experiment.txt
+root@pyos $ write /experiment.txt testing
+root@pyos $ journal crash
+Crash simulated — uncommitted work lost
+root@pyos $ cat /important.txt
+secret data
+root@pyos $ cat /experiment.txt
+Error: not found — File not found: /experiment.txt
+root@pyos $ journal recover
+Recovery complete: replayed 2 transactions
+root@pyos $ cat /experiment.txt
+testing
 ```
+
+`/important.txt` survives the crash because it was saved in the checkpoint.
+`/experiment.txt` vanishes in the crash, but its two steps (create, then
+write) were committed to the journal, so recovery replays both and brings it
+back.
 
 ### How Real Filesystems Do It
 

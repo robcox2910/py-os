@@ -32,17 +32,35 @@ Drawing on the framebuffer means changing what's stored in the grid cells:
 - **clear()** -- reset everything to spaces
 
 When you ask the framebuffer to **render**, it reads the grid and produces a
-bordered ASCII picture:
+bordered ASCII picture. Here is the 40 by 12 screen after writing `Hi` and
+placing an `X`:
 
 ```
+root@pyos $ fb text 2 1 Hi
+Drew text at (2, 1)
+
+root@pyos $ fb pixel 5 3 X
+Set pixel (5, 3) = 'X'
+
+root@pyos $ fb render
 +----------------------------------------+
 |                                        |
-|  PyOS Framebuffer                      |
+|  Hi                                    |
 |                                        |
-|  Hello, World!                         |
+|     X                                  |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
 |                                        |
 +----------------------------------------+
 ```
+
+Columns and rows are counted from 0, so `(2, 1)` is the third column of the
+second row.
 
 ## Out of Bounds? No Problem
 
@@ -87,6 +105,6 @@ fb demo         # Draw a demo pattern with borders and text
 | Term | Definition |
 |------|-----------|
 | **Framebuffer** | A block of memory that represents every pixel on the screen |
-| **Pixel** | The smallest dot on a screen -- a framebuffer stores one character per pixel |
+| **Pixel** | The smallest dot on a screen -- PyOS's framebuffer stores one character in each cell instead |
 | **Resolution** | The width and height of the screen in pixels (e.g. 80x24) |
 | **Rendering** | Drawing shapes and text into the framebuffer so they appear on screen |

@@ -9,7 +9,7 @@ switch. Any computer can send a message to any other.
 That's a **cluster**: a group of computers (or in our case, PyOS kernels)
 connected by a network so they can work together.
 
-In the real world, clusters power everything from Google search to
+In the real world, clusters power things like big search engines and
 weather forecasting. Instead of one giant computer, you connect many
 smaller ones and split the work between them.
 
@@ -79,26 +79,28 @@ phone number in their contacts.
 ## Try It in the Shell
 
 ```
-PyOS> cluster create              # Initialize a cluster
+root@pyos $ cluster create              # Initialize a cluster
 Cluster created. This kernel is ID 1
 
-PyOS> cluster add                 # Add a second kernel
+root@pyos $ cluster add                 # Add a second kernel
 Added kernel 2 to cluster
 
-PyOS> cluster list                # See all kernels
+root@pyos $ cluster list                # See all kernels
 ID    STATE      PENDING
 1     running    0
 2     running    0
 
-PyOS> cluster ping 2              # Check if kernel 2 is reachable
+root@pyos $ cluster ping 2              # Check if kernel 2 is reachable
 Kernel 2: reachable
 
-PyOS> cluster send 2 Hello!       # Send a message
+root@pyos $ cluster send 2 Hello!       # Send a message
 Sent to kernel 2: Hello!
 
-PyOS> cluster demo                # Run a full demonstration
+root@pyos $ cluster demo                # Run a full demonstration
 === Cluster Demo ===
+
 Created kernel 1 and kernel 2
+Kernel 1 -> Kernel 2: 'Hello from kernel 1!'
 ...
 ```
 
@@ -118,17 +120,16 @@ concepts are the same:
 The main difference is that our packets travel through Python objects
 in memory, while real packets travel through copper cables, fibre optic
 lines, or radio waves. But the *idea* — addressing, routing, and
-message delivery — is identical.
+message delivery — is the same.
 
 ## Why Does This Matter?
 
-Almost nothing on the internet runs on a single computer anymore.
-Every large website, app, or service is actually a **cluster** of
-machines working together:
+Big websites, apps and services don't run on a single computer. They
+run on a **cluster** of machines working together:
 
-- **Google** uses millions of servers in clusters around the world
-- **Netflix** streams video from clusters close to your location
-- **Games** use clusters to handle millions of players at once
+- **Search engines** spread their work across huge numbers of servers
+- **Video streaming** services keep copies of videos on servers close to viewers
+- **Online games** use many servers to handle lots of players at once
 
 By understanding how machines communicate — packets, bridges, ping,
 DNS — you're learning the building blocks of the internet itself!
