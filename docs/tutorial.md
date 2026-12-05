@@ -688,3 +688,13 @@ some things to try, with the PyOS pages that show how it does them:
 
 Or install PyOS and compare it with yours: `pip install fromscratch-pyos`,
 then run `pyos` and try `ps`, `scheduler rr 2` and `learn processes`.
+
+<!-- series:next-tutorial:start -->
+## What's Next
+
+Want to go deeper? The [PyOS docs](index.md) explain every idea from this tutorial in more detail and show what the full project can do.
+
+Next tutorial: [Pebble](https://robcox2910.github.io/pebble-lang/tutorial/): you'll build Tiny Pebble, a small language with sums, variables and print, plus the lexer, parser and evaluator that run it.
+
+Or pick any other tutorial from the [Build It Yourself](https://robcox2910.github.io/tutorials/) page. Each one stands on its own, so you can start wherever you like.
+<!-- series:next-tutorial:end -->
