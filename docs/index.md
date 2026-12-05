@@ -36,6 +36,11 @@ the pieces and how they fit together.
 Head to **[What Is an Operating System?](concepts/what-is-an-os.md)**
 to begin your journey.
 
+If you'd like to build one yourself first, the
+[step-by-step tutorial](tutorial.md) has you write the heart of a tiny
+operating system in plain Python, with processes that take turns at the
+CPU and system calls to print, sleep and wait.
+
 ## Quick Start
 
 ```bash
