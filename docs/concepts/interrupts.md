@@ -1,3 +1,8 @@
+---
+title: "How interrupts and timers work"
+description: "How hardware gets the CPU's attention with interrupts, and how a timer lets the OS take turns between programs, explained simply with a working OS in Python."
+---
+
 # Interrupts and Timers
 
 Imagine you are reading a book. Suddenly the doorbell rings. You stop reading, put a bookmark in, answer the door, and then come back and pick up where you left off. That is exactly how a **hardware interrupt** works.
@@ -18,20 +23,20 @@ In a real computer, a chip called the **interrupt controller** sits between the 
 
 | Vector | Device | Priority |
 |--------|--------|----------|
-| 0 | Timer | High |
-| 16 | I/O completion | Normal |
+| 0 | Timer | High (2) |
+| 16 | I/O completion | Normal (1) |
 
 When a device needs attention, it sends a signal to the controller. The controller adds the request to a queue. When the CPU is ready, it asks the controller "what needs handling?" and the controller serves requests **in priority order** -- urgent ones first.
 
-In PyOS, the `InterruptController` class does exactly this:
+In PyOS, the `InterruptController` class does exactly this. Right after boot, only the timer's vector is set up:
 
 ```
-interrupt list
-
+root@pyos $ interrupt list
 VEC  TYPE      PRI  MASKED  PENDING  HANDLER
-  0  timer       3      no        0  yes
- 16  io          2      no        0  yes
+  0  timer       2      no        0  yes
 ```
+
+Vector 16 is added the first time a device reports that some input or output (I/O) has finished.
 
 ## Interrupt Masking
 
@@ -56,35 +61,38 @@ The **timer** is a special device that ticks at a regular rate. Every N ticks, i
 In PyOS, the timer is a `TimerDevice` that plugs into the interrupt controller. You can check its status and change how often it fires:
 
 ```
-timer info
-
+root@pyos $ timer info
 Timer device:
   Interval:     5 ticks
   Current tick: 0
   Total ticks:  0
   Total fires:  0
 
-timer set 3             # Fire every 3 ticks instead of 5
+root@pyos $ timer set 3
+Timer interval set to 3
 ```
+
+Now the timer fires every 3 ticks instead of 5.
 
 ## Ticking the System Clock
 
 In a real computer, the timer ticks automatically based on a crystal oscillator. In PyOS, we advance time manually with the `tick` command:
 
 ```
-tick 10
-
+root@pyos $ tick 10
 Ticked 10 time(s)
   Current tick: 10
-  Interrupts serviced: 2
+  Interrupts serviced: 3
 ```
+
+With the timer set to fire every 3 ticks, 10 ticks give 3 timer interrupts (at ticks 3, 6 and 9). With the default of 5, you would see 2.
 
 Each tick:
 
 1. Advances the timer counter by one.
 2. If the counter reaches the interval, the timer **fires** -- it sends an interrupt to the controller.
 3. The controller delivers all pending interrupts to their handlers.
-4. The timer handler checks if the current process has used up its time slice. If so, it **preempts** the process -- moving it from RUNNING back to the ready queue -- so the next dispatch runs a different process. `tick()` reports this by returning `preempted: True`.
+4. The timer handler checks if the current process has used up its time slice (its quantum, the number of ticks it may run before someone else gets a turn). If so, it **preempts** the process -- moving it from RUNNING back to the ready queue -- so the next dispatch runs a different process. `tick()` reports this by returning `preempted: True`.
 
 ## Timer-Driven Preemption
 
@@ -92,9 +100,9 @@ Without a timer, a process could hog the CPU forever. The timer makes **preempti
 
 1. The scheduler gives a process a **quantum** (a fixed number of ticks to run).
 2. The timer counts ticks.
-3. When ticks reach the quantum, the timer fires and the kernel **preempts** the running process, moving it to the back of the ready queue so the next dispatch runs someone else.
+3. Each time the timer fires, the kernel checks whether the running process has had at least its quantum of ticks. If it has, the kernel **preempts** it (takes the CPU away), moving it to the back of the ready queue so the next dispatch runs someone else.
 
-This is how Round Robin, MLFQ, and CFS schedulers ensure fairness -- no single process can monopolise the CPU. Non-preemptive policies (FCFS and Priority) have no quantum, so the timer never preempts them.
+This is how Round Robin, MLFQ, and CFS schedulers ensure fairness -- no single process can monopolise the CPU. Non-preemptive policies (FCFS, Priority and Aging Priority) have no quantum, so the timer never preempts them. PyOS keeps MLFQ simple here: the timer always uses the level-0 quantum, even for processes that have dropped to a lower level.
 
 ## How Interrupts Fit in the Big Picture
 

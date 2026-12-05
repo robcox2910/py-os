@@ -6,8 +6,10 @@ pairs inherited from its parent.  Common examples include ``PATH``
 ``USER`` (current username).
 
 Key design properties:
-    - **Copy-on-fork** — a child process gets a *copy* of its parent's
-      environment.  Changes in the child don't affect the parent.
+    - **Copy-on-fork** — in Unix, a child process gets a *copy* of its
+      parent's environment, so changes in the child don't affect the
+      parent.  ``copy()`` supports this, but PyOS's kernel currently keeps
+      one shared environment and does not copy it on fork.
     - **Strings only** — both keys and values are strings (no types).
     - **Convention over enforcement** — uppercase names, no spaces in
       keys, but these are conventions, not hard rules.

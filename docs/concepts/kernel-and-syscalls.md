@@ -93,10 +93,13 @@ method in `kernel.py`, you'll see something like this:
                        (everything needs somewhere to sit)
 1b. Slab Allocator  -- Set up the supply cupboards
                        (fixed-size object pools for fast allocation)
+1c. Swap Space      -- Open the basement storage room
+                       (demand paging with swap)
 2. File System      -- Unlock the filing cabinets
 3. User Manager     -- Get the attendance list ready
 4. Environment      -- Post the daily schedule on the board
 5. Device Manager   -- Turn on the printers and projectors
+5a. Framebuffer     -- Switch on the classroom screen
 5b. DNS Resolver    -- Open the phone book (hostname -> IP)
 5c. Socket Manager  -- Set up the phone lines (network stack)
 5d. Interrupt Controller + Timer
@@ -114,8 +117,10 @@ method in `kernel.py`, you'll see something like this:
                        (live stats from all subsystems)
 10. Init Process    -- The vice principal sits at the front desk
                        (first process, parent of all others)
+11. /bin Directory  -- Put the demo programs on the shelf
+12. Container Manager
+                    -- Get the portable classrooms ready
 ```
-
 Only after every single one of those steps is finished does the kernel
 switch its state to `RUNNING` -- and it also flips the CPU from
 **kernel mode** to **user mode** (more on that in section 8 below).
@@ -186,8 +191,19 @@ When a program wants something, it calls `kernel.syscall()` with the right
 number and any details. For example, to create a file:
 
 ```python
+from py_os.kernel import Kernel
+from py_os.syscalls import SyscallNumber
+
+kernel = Kernel()
+kernel.boot()
+
+kernel.syscall(SyscallNumber.SYS_CREATE_DIR, path="/homework")
 kernel.syscall(SyscallNumber.SYS_CREATE_FILE, path="/homework/essay.txt")
+print(kernel.syscall(SyscallNumber.SYS_LIST_DIR, path="/homework"))  # ['essay.txt']
 ```
+
+The folder has to exist before you can put a file in it. Without the first
+call you would get `SyscallError: Parent directory not found: /homework`.
 
 Behind the scenes, the `dispatch_syscall()` function in `syscalls.py` looks up
 the number in a big table, finds the right handler function, and calls it.
@@ -201,10 +217,17 @@ Here is every syscall number in PyOS, grouped by what they do:
 
 | Numbers | What they're for |
 |---------|-----------------|
-| 1-8     | Processes (create, terminate, list, fork, threads, wait, waitpid) |
+| 1-3     | Processes (create, terminate, list) |
+| 4       | Fork (copy a process) |
+| 5-6     | Threads (create, list) |
+| 7-8     | Waiting for children (wait, waitpid) |
 | 10-15   | Files (create, create directory, read, write, delete, list) |
+| 16-19, 28 | File descriptors (open, close, read, write, seek) |
 | 20      | Memory info |
+| 21-23   | Memory-mapped files (mmap, munmap, msync) |
+| 24-27   | Slab allocator (create cache, allocate, free, info) |
 | 30-33   | Users (who am I, create user, list users, switch user) |
+| 34-36   | Links (hard link, symbolic link, read a symbolic link) |
 | 40-42   | Devices (read, write, list) |
 | 50      | View logs |
 | 60-61   | Signal operations (send signal, register handler) |
@@ -220,13 +243,23 @@ Here is every syscall number in PyOS, grouped by what they do:
 | 150-154 | DNS operations (register, lookup, remove, list, flush) |
 | 160-168 | Socket operations (create, bind, listen, connect, accept, send, recv, close, list) |
 | 170-171 | /proc virtual filesystem (read, list) |
-| 172     | Performance metrics (read) |
+| 172-173 | Performance metrics (read, reset) |
 | 180-183 | Strace operations (enable, disable, log, clear) |
 | 190-203 | Kernel-mode helpers (shutdown, scheduler info, lstat, list mutexes/semaphores/rwlocks, list fds, list resources, PI status, ordering violations, destroy mutex, dispatch, process info, strace status) |
 | 210-211 | Boot info (dmesg boot log, boot metadata) |
 | 220-224 | Multi-CPU operations (cpu info, set/get affinity, balance, migrate) |
 | 230-235 | Interrupt and timer operations (tick, interrupt list/mask/unmask, timer info/set interval) |
 | 240-247 | TCP operations (connect, send, recv, close, info, list, listen, accept) |
+| 250-252 | Swap (info, set replacement policy, run the swap exercise) |
+| 260-262 | Framebuffer (write, read, info) |
+| 270-271 | Binary loader (load a binary, list programs) |
+| 280-288 | Permissions and groups (chmod, chown, get/set ACL, create/list groups, add/remove a group member, a user's groups) |
+| 290-294 | Containers (create, destroy, exec, list, info) |
+| 300-307 | Clusters of kernels (create, add, remove, send, receive, ping, list, DNS lookup) |
+
+The numbers are grouped, with gaps between groups, so related calls sit
+together. The full list is the `SyscallNumber` enum (a named list of
+constants) in `syscalls.py`.
 
 You don't need to memorize these. The important thing is that every single
 operation a program can ask for has a number, and every single request goes
@@ -234,7 +267,8 @@ through the same front desk.
 
 ### What a syscall handler looks like
 
-Here is a simplified version of the "who am I?" handler from `syscalls.py`:
+Here is a simplified version of the "who am I?" handler from `syscalls.py`
+(the real one also checks that the user manager and the user exist):
 
 ```python
 def _sys_whoami(kernel, **kwargs):
@@ -273,7 +307,7 @@ means the kernel team can completely rewrite the file system, and as long as
 the forms (syscalls) stay the same, no program needs to change.
 
 **Logging.** The front desk can write down every request in a logbook. In PyOS,
-every syscall is recorded by the logger. This is incredibly useful for
+every syscall is recorded by the logger at the DEBUG level (see the `log` command). This is incredibly useful for
 debugging ("wait, when did that file get deleted?") and for security ("who
 tried to switch users at 3am?").
 
@@ -333,22 +367,28 @@ the syscall name, the arguments, and what came back (or if there was an error).
 ### Using strace in the shell
 
 ```
-$ strace on
+root@pyos $ strace on
 Strace enabled.
-$ ls /
-bin  home  tmp
+
+root@pyos $ ls /
+bin
 --- strace ---
-#1 SYS_LIST_DIR(path="/") = ["bin", "home", "tmp"]
-$ strace off
+#1 SYS_WHOAMI() = {"uid": 0, "username": "root"}
+#2 SYS_LIST_DIR(path="/") = ["bin"]
+
+root@pyos $ strace off
 Strace disabled.
 ```
 
+The `SYS_WHOAMI` call comes from the shell itself: it asks "who am I?" each
+time it prints the `root@pyos $` prompt, so it can show your username.
+
 The `--- strace ---` section appears automatically after every command when
-strace is on. Each entry has a sequence number (`#1`, `#2`, ...), the syscall
+strace is on, and the log is cleared after it is shown. Each entry has a sequence number (`#1`, `#2`, ...), the syscall
 name, the arguments, and the return value (or `ERROR:` if it failed).
 
 Other strace commands:
-- `strace show` -- display all captured entries so far
+- `strace show` -- display the entries captured since the log was last shown or cleared
 - `strace clear` -- wipe the log and start fresh
 - `strace demo` -- a guided walkthrough that shows strace in action
 
@@ -370,7 +410,7 @@ handler, captures the result (or error), formats a log entry with the syscall
 name, arguments, and return value, and appends it to a ring buffer (capped at
 1,000 entries).
 
-Strace management syscalls (enable, disable, log, clear) and the read-log
+Strace management syscalls (enable, disable, log, clear, status) and the read-log
 syscall are excluded from tracing to avoid infinite loops and noise (if we
 traced the tracing commands themselves, they'd endlessly trace each other --
 like pointing two mirrors at each other!).
@@ -438,7 +478,25 @@ and grab the scheduler directly, they'll get a `KernelModeError`. The only way
 to get scheduler information is through the proper syscall:
 
 ```python
-kernel.syscall(SyscallNumber.SYS_SCHEDULER_INFO)
+from py_os.kernel import Kernel, KernelModeError
+from py_os.syscalls import SyscallNumber
+
+kernel = Kernel()
+kernel.boot()
+
+try:
+    kernel.scheduler  # reaching past the front desk
+except KernelModeError as error:
+    print("Refused:", error)
+
+print(kernel.syscall(SyscallNumber.SYS_SCHEDULER_INFO))  # the proper way
+```
+
+This prints:
+
+```
+Refused: Cannot access kernel resource from user mode — use a syscall
+{'policy': 'FCFS', 'num_cpus': 1}
 ```
 
 Inside `syscall()`, the kernel temporarily switches to kernel mode (flips the

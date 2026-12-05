@@ -10,7 +10,7 @@ translate between your programs and all this varied hardware.
 
 That somebody is the OS.
 
-In PyOS, this area is split across four files. Let's walk through each one.
+In PyOS, this area is split across several files in the `io/` folder. Let's walk through them one at a time.
 
 ---
 
@@ -39,7 +39,11 @@ that has a `name`, a `status`, a `read()` method, and a `write()` method counts
 as a valid device. This is Python's **duck typing** at work -- if it walks like
 a device and quacks like a device, it *is* a device.
 
-### Three Built-In Devices
+### Three Simple Devices
+
+PyOS boots with five devices (type `devices` to list them). Two of them, the
+[framebuffer](framebuffer.md) and the [timer](interrupts.md), have their own
+pages. Here are the other three.
 
 #### NullDevice (`/dev/null`) -- The Trash Can
 
@@ -149,9 +153,10 @@ A **message queue** is exactly that. But it has two advantages over a pipe:
    "meeting at 3pm" -- not "meet" and then "ing at 3pm."
 
 2. **Type safety.** In PyOS, message queues are **generic** -- you can create
-   a `MessageQueue[str]` that only accepts and returns strings, or a
-   `MessageQueue[int]` that only works with integers. Python checks the types
-   for you so you don't accidentally put the wrong kind of data into the queue.
+   a `MessageQueue[str]` meant for strings, or a `MessageQueue[int]` meant for
+   integers. Python itself won't stop you putting in the wrong kind of data
+   when the program runs, but a type checker (a tool such as pyright that reads
+   your code before it runs) will warn you.
 
 Message queues are also **named**. You give the queue a name when you create it
 (like "print_jobs" or "notifications"), and any process that knows the name can
@@ -279,7 +284,7 @@ potentially unfair.
 
 ### SCAN -- The Elevator Algorithm
 
-This is actually how most real elevators work. The elevator picks a direction --
+This is how a sensible lift behaves. The elevator picks a direction --
 say, up -- and goes all the way up, picking up everyone along the way. When it
 reaches the top, it reverses and goes all the way down, picking up everyone on
 the way down.
@@ -566,18 +571,18 @@ This separation is called **protocol layering**. Each layer does one thing well
 and relies on the layer below it for the rest:
 
 ```
-  HTTP      (application layer -- what do the bytes mean?)
+  HTTP      (what do the bytes mean?)
     |
-  TCP       (transport layer -- reliable, ordered delivery)
+  Sockets   (how do bytes get from one program to another?)
     |
-  Sockets   (network layer -- how do bytes get there?)
-    |
-  Buffers   (in-memory simulation of a network)
+  Buffers   (in-memory stand-in for a network)
 ```
 
-In a real OS, there are even more layers (IP, Ethernet). PyOS implements
-HTTP on TCP on sockets on in-memory buffers. See [TCP: Reliable Delivery](tcp.md)
-for how TCP guarantees delivery with congestion control.
+In a real OS there are more layers under the sockets: TCP for reliable,
+ordered delivery, then IP and Ethernet or Wi-Fi. PyOS's `http demo` sends its
+bytes over the simple sockets on this page. PyOS also has a separate TCP
+simulation; see [TCP: Reliable Delivery](tcp.md) for how TCP guarantees
+delivery and avoids flooding the network.
 
 ### The `http demo` Command
 
@@ -608,7 +613,7 @@ program, not part of the kernel.
 
 ## Putting It All Together
 
-These seven systems -- devices, IPC, disk scheduling, networking, TCP, DNS, and
+These seven ideas -- devices, IPC, disk scheduling, networking, TCP, DNS, and
 HTTP -- cover how the OS connects programs to the outside world and to each other.
 
 - **Devices** give programs a simple, uniform way to talk to hardware. Read and
@@ -628,8 +633,8 @@ HTTP -- cover how the OS connects programs to the outside world and to each othe
   the familiar socket lifecycle: create, bind, listen, accept, send, receive,
   close.
 
-- **[TCP](tcp.md)** sits between sockets and HTTP, turning unreliable delivery
-  into a reliable, ordered byte stream. It uses a three-way handshake to
+- **[TCP](tcp.md)** (simulated on its own page) is what real systems put under
+  sockets, turning unreliable delivery into a reliable, ordered byte stream. It uses a three-way handshake to
   connect, sliding windows for flow control, and congestion control (slow
   start + AIMD) to avoid flooding the network.
 

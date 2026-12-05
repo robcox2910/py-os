@@ -84,7 +84,7 @@ Regular permissions (owner/group/others) are like a simple rule: "members only" 
 - "Everyone in the Chess Club can watch" (specific group, read only)
 - "Bob is _not_ allowed, even though he's in the Chess Club" (user override)
 
-ACLs let you set permissions for _specific_ users or groups, without changing the general rules. They take priority over the regular permissions:
+ACLs let you set permissions for _specific_ users or groups, without changing the general rules. In PyOS, they take priority over the regular permissions, checked in this order:
 
 1. **User ACL** — checked first (most specific)
 2. **Group ACL** — checked next
@@ -107,8 +107,8 @@ getfacl /secret.txt                      # See all permissions + ACLs
 
 Every operating system uses permissions:
 
-- **Linux/macOS** use exactly this model: `rwxrwxrwx` plus ACLs
-- **Windows** uses a similar system called NTFS permissions
+- **Linux/macOS** use this model: `rwxrwxrwx` bits, with ACLs on top
+- **Windows** uses access control lists for its NTFS permissions
 - **Phone apps** ask for permissions too — camera, microphone, contacts
 
 The idea is the same everywhere: **decide who can do what, and enforce it**.

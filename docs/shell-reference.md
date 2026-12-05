@@ -29,13 +29,13 @@ Commands can be piped: `ls / | grep txt | wc`
 | `hexdump path` | Show an annotated hex dump of a binary file |
 | `kill pid` | Terminate a process by PID |
 | `fork pid` | Fork a process (create a child copy) |
-| `wait pid` | Wait for any child to terminate and collect its exit code |
-| `waitpid p c` | Wait for a specific child (c) of parent (p) to terminate |
+| `wait ppid` | Wait for any child of process `ppid` to terminate and collect its exit code |
+| `waitpid ppid cpid` | Wait for a specific child (`cpid`) of a parent (`ppid`) to terminate |
 | `pstree` | Show the process tree hierarchy |
 | `threads pid` | List threads of a process |
 | `top` | System status dashboard |
-| `signal pid sig` | Send a signal (SIGTERM, SIGKILL, SIGUSR1, etc.) |
-| `handle pid act` | Register a signal handler (log, ignore) |
+| `signal pid SIG` | Send a signal (SIGTERM, SIGKILL, SIGUSR1, etc.) |
+| `handle pid SIG act` | Register a signal handler (`log` or `ignore`) |
 
 ## Scheduling
 
@@ -53,12 +53,12 @@ Commands can be piped: `ls / | grep txt | wc`
 
 | Command | Description |
 |---------|-------------|
-| `mmap path` | Memory-map a file |
-| `munmap addr` | Unmap a memory-mapped region |
-| `msync addr` | Sync a shared mapping |
+| `mmap pid path [--shared]` | Memory-map a file into a process |
+| `munmap pid addr` | Unmap a memory-mapped region |
+| `msync pid addr` | Write a shared mapping back to its file |
 | `slabcreate name size` | Create a slab cache |
 | `slaballoc name` | Allocate from a slab cache |
-| `slabfree name addr` | Free a slab allocation |
+| `slabfree name slab slot` | Free a slab allocation |
 | `slabinfo` | Show slab allocator statistics |
 | `swap` | Show swap space status (policy, usage, page faults) |
 | `swap policy P` | Change replacement policy (fifo, lru, clock) |
@@ -74,15 +74,15 @@ Commands can be piped: `ls / | grep txt | wc`
 | `write path content` | Write content to a file |
 | `cat path` | Read file contents |
 | `rm path` | Remove a file or directory |
-| `ln target link` | Create hard or symbolic links |
+| `ln [-s] target link` | Create a hard link, or a symbolic link with `-s` |
 | `readlink path` | Read a symlink target |
 | `stat path` | Show file metadata (type, size, links) |
-| `open path` | Open a file and get a file descriptor |
-| `close fd` | Close a file descriptor |
-| `readfd fd` | Read from a file descriptor |
-| `writefd fd content` | Write to a file descriptor |
-| `seek fd pos` | Reposition a file descriptor's offset |
-| `lsfd` | List open file descriptors |
+| `open pid path [r\|w\|rw]` | Open a file for a process and get a file descriptor |
+| `close pid fd` | Close a file descriptor |
+| `readfd pid fd count` | Read up to `count` bytes from a file descriptor |
+| `writefd pid fd content` | Write to a file descriptor |
+| `seek pid fd offset [set\|cur\|end]` | Reposition a file descriptor's offset |
+| `lsfd pid` | List a process's open file descriptors |
 | `journal cmd` | Manage journaling (status, checkpoint, recover, crash) |
 | `proc` | /proc virtual filesystem demo |
 
@@ -118,7 +118,7 @@ Commands can be piped: `ls / | grep txt | wc`
 | `jobs` | List background jobs |
 | `bg pid` | Move a process to background |
 | `fg job_id` | Bring a job to foreground |
-| `waitjob id` | Wait for a background job to complete |
+| `waitjob [id]` | Collect output from all background jobs, or just one |
 
 ## Devices
 
@@ -211,4 +211,4 @@ Commands can be piped: `ls / | grep txt | wc`
 
 | Command | Description |
 |---------|-------------|
-| `learn [topic]` | Interactive tutorials (processes, memory, filesystem, shell, scheduling) |
+| `learn [topic]` | Interactive tutorials (processes, memory, filesystem, scheduling, signals, ipc, networking, interrupts, tcp; `learn all` runs them all) |

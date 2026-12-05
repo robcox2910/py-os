@@ -22,15 +22,15 @@ even though they all share the same kernel.
 
 ## Real-World Containers
 
-You've probably heard of **Docker** — it's the most popular container
-tool in the world. Companies use containers to:
+You've probably heard of **Docker**, one of the best-known container
+tools. Companies use containers to:
 
 - Run websites without them interfering with each other
 - Test software in clean, isolated environments
 - Package applications so they work the same everywhere
 
-Under the hood, Docker uses **Linux namespaces** — the same concept
-our PyOS containers implement!
+Under the hood, Docker on Linux uses **Linux namespaces**, the same idea
+our PyOS containers copy.
 
 ## The Three Namespaces
 
@@ -105,22 +105,22 @@ CREATED  ──>  RUNNING  ──>  STOPPED
 ## Try It in the Shell
 
 ```
-PyOS> container create web          # Create a new container
+root@pyos $ container create web          # Create a new container
 Created container 'web' (state: created)
 
-PyOS> container create db           # Create another one
+root@pyos $ container create db           # Create another one
 Created container 'db' (state: created)
 
-PyOS> container list                # See all containers
+root@pyos $ container list                # See all containers
 NAME        STATE      PROCS  FS_ROOT
 web         created    0      /containers/web
 db          created    0      /containers/db
 
-PyOS> container exec web hello      # Run a program inside
+root@pyos $ container exec web hello      # Run a program inside
 VPID 1 in 'web':
 Hello from PyBin!
 
-PyOS> container info web            # See namespace details
+root@pyos $ container info web            # See namespace details
 Container: web
   State: running
   Processes: 1
@@ -128,23 +128,22 @@ Container: web
   PID namespace: [1]
   Network: {'sockets': 0, 'dns_records': 0}
 
-PyOS> container destroy web         # Clean up
+root@pyos $ container destroy web         # Clean up
 Destroyed container 'web'
 
-PyOS> container demo                # Run a full demonstration
+root@pyos $ container demo                # Run a full demonstration
 ```
 
 ## Why Does This Matter?
 
-Containers changed how the entire internet works. Before containers,
-every website needed its own server (or at least its own virtual machine).
-Containers let you run hundreds of isolated applications on the same
-computer, each thinking it has the whole machine to itself.
+Containers changed how many websites and apps are run. They let one
+computer run lots of isolated applications side by side, each thinking it
+has the whole machine to itself, without the cost of a separate virtual
+machine for each one.
 
-Understanding namespaces — PID isolation, filesystem isolation, network
-isolation — is understanding how modern cloud computing works. Every time
-you use a website, there's a good chance it's running inside a container
-somewhere!
+Understanding namespaces (PID isolation, filesystem isolation, network
+isolation) is a big step towards understanding how modern cloud computing
+works.
 
 ## Where to Go Next
 

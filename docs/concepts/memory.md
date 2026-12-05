@@ -16,8 +16,8 @@ separate, and deal with the situation when there's not enough to go around.
 
 That somebody is the OS.
 
-In PyOS, memory management is split into three files, each handling a different
-piece of the puzzle. Let's walk through them one at a time.
+In PyOS, memory management is split across several files in the `memory/`
+folder, each handling a different piece of the puzzle. Let's walk through them one at a time.
 
 ---
 
@@ -174,7 +174,7 @@ extra bookkeeping.
 
 #### Clock -- Second Chance
 
-This is the clever compromise that most real operating systems actually use.
+This is a clever compromise, and real operating systems use ideas like it.
 
 Picture a clock hand sweeping around a circle of lockers. Each locker has a tiny
 flag -- a single bit that means "I was used recently."
@@ -469,9 +469,23 @@ swap policy lru   # Switch back to LRU
 swap demo         # Compare the results
 ```
 
-The `swap demo` command writes to more virtual pages than fit in physical RAM,
-forcing the pager to evict and reload pages. Watch how the number of page faults
-changes with different policies!
+The `swap demo` command touches more virtual pages than fit in physical RAM,
+forcing the pager to evict (move out) and reload pages. Here is FIFO:
+
+```
+root@pyos $ swap demo
+--- Swap Demo ---
+  Policy:          fifo
+  Pages accessed:  24
+  Faults before:   0
+  Faults after:    8
+  New faults:      8
+  Swap used after: 8/32 pages
+```
+
+The demo touches each page once, in order, so FIFO, LRU and Clock all make the
+same choices and all give 8 faults. The policies only start to differ when a
+program goes back to pages it used before.
 
 ---
 

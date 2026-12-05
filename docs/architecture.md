@@ -61,15 +61,16 @@ sequenceDiagram
     participant K as Kernel
     participant S as Shell
 
-    FW->>FW: POST (check memory, CPU)
+    FW->>FW: POST (check memory, disk, devices)
     FW->>BL: Hand off control
     BL->>BL: Load kernel image
     BL->>K: boot()
-    K->>K: Init scheduler
+    K->>K: Init logger
     K->>K: Init memory manager
     K->>K: Init filesystem
-    K->>K: Init device manager
     K->>K: Init user manager
+    K->>K: Init devices and networking
+    K->>K: Init scheduler
     K->>K: Spawn init process
     K->>K: State → RUNNING
     K->>S: Create shell
@@ -155,7 +156,7 @@ graph LR
 | [TCP: Reliable Delivery](concepts/tcp.md) | Three-way handshake, flow control, congestion control, retransmission |
 | [Users and Safety](concepts/users-and-safety.md) | Permissions, signals, logging, deadlock |
 | [Synchronization](concepts/synchronization.md) | Mutex, semaphore, condition variable, reader-writer lock, race conditions, deadlock prevention |
-| [Framebuffer](concepts/framebuffer.md) | Pixel-level graphics, shapes, and image display |
+| [Framebuffer](concepts/framebuffer.md) | A character-grid screen, drawing text and shapes |
 | [TUI Dashboard](concepts/tui.md) | Live terminal dashboard for OS internals |
 | [Permissions](concepts/permissions.md) | File ownership, permission bits, groups, ACLs |
 | [Binary Loader](concepts/binary-loader.md) | Loading and running programs with exec |
@@ -193,7 +194,7 @@ Every source file and what it implements.
 | `syscalls.py` | `dispatch_syscall()` | Trap handler -- routes syscall numbers to kernel subsystem handlers |
 | `kernel.py` | `dmesg()` | Return the kernel boot log (like Linux dmesg) |
 | `kernel.py` | `init_pid` | PID of the init process (root of process tree) |
-| `syscalls.py` | `SyscallNumber` | IntEnum of all syscall numbers (1-247) |
+| `syscalls.py` | `SyscallNumber` | IntEnum of all syscall numbers (1-307) |
 | `syscalls.py` | `SyscallError` | User-facing exception wrapping internal errors |
 | `containers.py` | `ContainerManager` | Lifecycle management for all containers |
 | `containers.py` | `Container` | Isolated environment with PID, mount, and network namespaces |
@@ -220,7 +221,7 @@ Every source file and what it implements.
 | `process/signals.py` | `SignalAction` | TERMINATE / STOP / CONTINUE / IGNORE default actions |
 | `process/signals.py` | `DEFAULT_ACTIONS` | Maps every signal to its default action |
 | `process/signals.py` | `UNCATCHABLE` | frozenset of signals that cannot have handlers (SIGKILL, SIGSTOP) |
-| `process/binary.py` | `BinaryLoader` | Load and execute named programs (demo binaries) |
+| `process/binary.py` | `BinaryLoader` | Parse and execute PyBin binaries |
 | `process/binary.py` | `DEMO_PROGRAMS` | Registry of built-in demo programs |
 | `process/binary.py` | `BinaryLoaderError` | Exception for binary loader failures |
 
@@ -276,7 +277,7 @@ Every source file and what it implements.
 | `shell/commands/*.py` | `FileCommands`, `ProcessCommands`, `MemoryCommands`, ... | One module per topic (basics, files, users, processes, memory, sync, devices, network, isolation, learn), each with its commands and a `COMMANDS` table |
 | `completer.py` | `Completer` | Context-aware tab completion for commands, subcommands, paths, programs, env vars, signals |
 | `users.py` | `UserManager` | User registry with auto-incrementing UIDs |
-| `users.py` | `FilePermissions` | Per-file owner/other read/write permission bits |
+| `users.py` | `FilePermissions` | Per-file owner/group/other read/write/execute bits plus ACL entries |
 | `env.py` | `Environment` | KEY=VALUE store with copy semantics |
 | `jobs.py` | `JobManager` | Background/foreground job tracking with output capture |
 
@@ -340,7 +341,7 @@ Every source file and what it implements.
 
 | File | Class/Function | Purpose |
 |------|---------------|---------|
-| `logging.py` | `Logger` | Ring buffer of structured log entries |
+| `logging.py` | `Logger` | Append-only buffer of structured log entries, with filtering |
 | `logging.py` | `LogLevel` | DEBUG / INFO / WARNING / ERROR (IntEnum) |
 | `sync/deadlock.py` | `ResourceManager` | Banker's algorithm matrices, deadlock detection |
 | `repl.py` | `run()` | Interactive terminal with bootloader chain and dynamic boot banner |
@@ -375,8 +376,8 @@ Every source file and what it implements.
 | 21-23 | Memory-mapped files (mmap, munmap, msync) |
 | 24-27 | Slab allocator (create cache, alloc, free, info) |
 | 28 | File descriptor seek |
-| 34-36 | Link operations (link, symlink, readlink) |
 | 30-33 | User operations (whoami, create, list, switch) |
+| 34-36 | Link operations (link, symlink, readlink) |
 | 40-42 | Device operations (read, write, list) |
 | 50 | Logging |
 | 60-61 | Signal operations (send, register handler) |
@@ -399,6 +400,12 @@ Every source file and what it implements.
 | 220-224 | Multi-CPU operations (cpu info, set/get affinity, balance, migrate) |
 | 230-235 | Interrupt and timer operations (tick, interrupt list/mask/unmask, timer info/set interval) |
 | 240-247 | TCP operations (connect, send, recv, close, info, list, listen, accept) |
+| 250-252 | Swap (info, set policy, exercise) |
+| 260-262 | Framebuffer (write, read, info) |
+| 270-271 | Binary loader (load binary, list programs) |
+| 280-288 | Permissions and groups (chmod, chown, get/set ACL, create/list groups, add/remove member, user's groups) |
+| 290-294 | Containers (create, destroy, exec, list, info) |
+| 300-307 | Cluster (create, add, remove, send, recv, ping, list, DNS) |
 
 ## Strategy Pattern Usage
 

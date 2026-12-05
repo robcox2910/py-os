@@ -13,42 +13,48 @@ Ever wondered what happens when you open a program, save a file, or connect to t
 
 ```
   ======================================
-            PyOS v0.1.0
+            PyOS v0.3.1
      A simulated operating system
   ======================================
 
-  [POST] CPU ... OK
-  [POST] Memory ... OK
-  [POST] Storage ... OK
+  [POST] Memory: 64 frames ... OK
+  [POST] Disk: accessible ... OK
+  [POST] Devices: ready ... OK
   [BOOT] Loading kernel image v0.1.0 ... OK
   [OK] Logger
-  [OK] Memory manager (256 frames)
-  [OK] Slab allocator
-  [OK] File system (journaled)
+  [OK] Memory manager (64 frames)
+  ...
   [OK] Scheduler (FCFS)
+  [OK] /proc filesystem
   [OK] Init process (PID 1)
-
+  [OK] /bin (3 programs)
+  [OK] Container manager
 Kernel running. Type 'help' for commands, 'exit' to quit.
 
 root@pyos $ ps
-PID  State    Name
-1    READY    init
+PID    CPU  STATE       NAME
+1      0    ready       init
 
 root@pyos $ fork 1
-Forked process 1 → child PID 2 (init)
+Forked pid 1 → child pid 2 (init (fork))
 
 root@pyos $ pstree
-init (PID 1)
-  └── init (PID 2)
+└── init (pid=1)
+    └── init (fork) (pid=2)
 
 root@pyos $ learn
-Available tutorials:
-  processes  — What is a process and how do they work?
-  memory     — How does the OS manage memory?
-  filesystem — How are files stored and organised?
-  shell      — What is a shell and why do we need one?
-  scheduling — How does the CPU decide what to run next?
-Type 'learn <topic>' to start a tutorial.
+Available lessons:
+  filesystem
+  interrupts
+  ipc
+  memory
+  networking
+  processes
+  scheduling
+  signals
+  tcp
+
+Usage: learn <lesson> or learn all
 ```
 
 ## Features
@@ -62,6 +68,8 @@ Type 'learn <topic>' to start a tutorial.
 
 ## Install
 
+You need Python 3.14 or newer.
+
 ```bash
 pip install fromscratch-pyos
 pyos
@@ -70,7 +78,7 @@ pyos
 Want the browser-based terminal too?
 
 ```bash
-pip install fromscratch-pyos[web]
+pip install "fromscratch-pyos[web]"
 pyos-web
 ```
 
@@ -92,7 +100,7 @@ Each guide explains one part of the OS with real-world analogies and simple lang
 | [Users and Safety](docs/concepts/users-and-safety.md) | Permissions, signals, logging, and deadlocks |
 | [Synchronization](docs/concepts/synchronization.md) | Mutexes, semaphores, condition variables, and race conditions |
 | [The Boot Chain](docs/concepts/bootloader.md) | What happens between pressing power and seeing a prompt |
-| [Framebuffer](docs/concepts/framebuffer.md) | Pixel-level graphics, drawing shapes, and displaying images |
+| [Framebuffer](docs/concepts/framebuffer.md) | A text screen made of character cells, and drawing text and shapes on it |
 | [TUI Dashboard](docs/concepts/tui.md) | A live terminal dashboard that shows OS internals in real time |
 | [Permissions](docs/concepts/permissions.md) | File ownership, read/write/execute bits, groups, and ACLs |
 | [Binary Loader](docs/concepts/binary-loader.md) | Loading and running programs -- how `exec` works |

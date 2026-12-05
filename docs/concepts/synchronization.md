@@ -142,13 +142,13 @@ This is **priority inversion**: the high-priority task is effectively running at
 
 ### The Mars Pathfinder Bug
 
-This exact problem happened on Mars in 1997. NASA's Pathfinder rover had three tasks:
+This exact problem happened on Mars in 1997, on NASA's Mars Pathfinder lander. Its software had:
 
 - A **low-priority** task that collected weather data (and held a shared mutex)
-- A **high-priority** task that managed the communication bus
-- **Medium-priority** tasks that ran science experiments
+- A **high-priority** task that managed the information bus (the lander's shared data channel), which needed the same mutex
+- **Medium-priority** tasks that needed neither
 
-The high-priority bus manager kept getting starved. A watchdog timer detected the failure and rebooted the rover -- over and over. Engineers on Earth diagnosed the problem and uploaded a fix: **priority inheritance**.
+The medium-priority tasks kept the weather task from running, so it never released the mutex, and the high-priority bus task was starved. A watchdog timer noticed the bus task was late and reset the computer, over and over. Engineers on Earth worked out the cause and sent up a fix that turned on **priority inheritance** for that mutex.
 
 **Shell usage:**
 ```
@@ -204,9 +204,8 @@ in a narrow hallway, each refusing to step aside.
 
 ### The Four Coffman Conditions
 
-In 1971, computer scientists Coffman, Elphick, and Shoshani proved that
-deadlock can only happen when *all four* of these conditions hold at the same
-time:
+In 1971, computer scientists Coffman, Elphick, and Shoshani described four
+conditions that must *all* hold at the same time for deadlock to happen:
 
 1. **Mutual exclusion** -- a resource can only be used by one process at a time
    (like a bathroom with a lock).
@@ -260,12 +259,14 @@ ordering demo
 
 ### Prevention vs. Detection
 
-PyOS has *two* complementary approaches to deadlock:
+PyOS has *two* complementary approaches to deadlock. (`sync/deadlock.py` also
+has the Banker's algorithm, a third approach called avoidance; see
+[Users and Safety](users-and-safety.md#avoidance-the-bankers-algorithm).)
 
-| Aspect | Prevention (ordering) | Detection (Banker's algorithm) |
+| Aspect | Prevention (ordering) | Detection (`detect_deadlock`) |
 |--------|----------------------|-------------------------------|
 | **When** | *Before* deadlock happens | *After* deadlock happens |
-| **How** | Structural rule (rank ordering) | Periodic scan (safety check) |
+| **How** | Structural rule (rank ordering) | Scan for processes that can never finish |
 | **Overhead** | One comparison per acquire | Full matrix computation |
 | **Guarantee** | Deadlock impossible | Deadlock found and reported |
 | **Trade-off** | May reject valid acquires | Doesn't prevent deadlock |
@@ -331,7 +332,7 @@ No new syscall numbers were added for priority inheritance -- the existing `SYS_
 - **Semaphore**: Limiting database connections to a pool of 10
 - **Condition**: A print queue where the printer waits for jobs to arrive
 - **Reader-writer lock**: A configuration file that many threads read but only one thread updates
-- **Priority inheritance**: The Mars Pathfinder rover fix -- preventing high-priority tasks from starving when they need a mutex held by a low-priority task
+- **Priority inheritance**: The Mars Pathfinder fix -- preventing high-priority tasks from starving when they need a mutex held by a low-priority task
 
 ## Where to Go Next
 
