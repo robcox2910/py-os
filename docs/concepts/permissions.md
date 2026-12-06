@@ -31,6 +31,9 @@ Every file has three levels of access, like three circles around it:
  └──────────────────────────────┘
 ```
 
+In words: three rings, one inside another. The owner is in the middle, the group
+is the ring around the owner, and others is the ring around them both.
+
 - **Owner** — the person who created the file. They usually get full control.
 - **Group** — a set of users who share access. Think of a school club: everyone in the Art Club can use the art supplies.
 - **Others** — everyone else on the system.
@@ -44,6 +47,10 @@ rwxr-xr--
 │││││└┘──── Group:   r-x (read + execute)
 │││└┘────── Owner:   rwx (read + write + execute)
 ```
+
+In words: read the nine letters in threes. The first three, `rwx`, are the
+owner's; the next three, `r-x`, are the group's; the last three, `r--`, are for
+others. A dash means that permission is switched off.
 
 ## Groups — Like School Clubs
 
