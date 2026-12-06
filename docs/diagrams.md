@@ -13,6 +13,8 @@ Think of a process like a student in a school. When they first arrive, they're *
 
 ```mermaid
 stateDiagram-v2
+    accTitle: The states of a process
+    accDescr: A new process is NEW. Once the scheduler admits it, it is READY. When the CPU dispatches it, it is RUNNING. From RUNNING it goes back to READY when its time is up, to WAITING when it needs input, output or another resource (and back to READY when that is done), or to TERMINATED when its work is finished, which is the end.
     [*] --> NEW: Process created
     NEW --> READY: Admitted to scheduler
     READY --> RUNNING: Dispatched by CPU
@@ -38,6 +40,8 @@ Imagine your desk can only hold 4 books at a time (physical frames), but you hav
 
 ```mermaid
 graph LR
+    accTitle: How a page table maps virtual pages
+    accDescr: Each of four virtual pages has a page table entry. Page 0 maps to frame 2, page 1 to frame 0, page 2 has been swapped out to swap space, and page 3 maps to frame 3. Frame 1 is free.
     subgraph Virtual Pages
         VP0[Page 0]
         VP1[Page 1]

@@ -61,6 +61,12 @@ A container gets its isolation from three **namespaces**:
 └─────────────────────────────────────────────────────────┘
 ```
 
+In words: one host kernel holds two containers, "web" and "db". Each one has its
+own PID namespace (its own process 1, `init`, and a process 2: a worker in "web"
+and a query in "db"), its own mount namespace (its `/` is really
+`/containers/web` or `/containers/db`) and its own network namespace, with its
+own sockets and DNS.
+
 ### 1. PID Namespace
 
 Every container has its own numbering for processes. The first process
@@ -99,9 +105,11 @@ conflicting, because their network stacks are completely separate.
 
 ```
 CREATED  ──>  RUNNING  ──>  STOPPED
-   │                           │
-   └── (never started) ────────┘
 ```
+
+In words: a container starts as CREATED, `start()` makes it RUNNING, and
+`stop()` makes it STOPPED. Only a created container can start, and only a
+running one can stop.
 
 1. **CREATED** — The container exists but hasn't run anything yet
 2. **RUNNING** — At least one process is executing inside

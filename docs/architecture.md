@@ -21,6 +21,8 @@ How all the layers fit together, from user commands down to hardware simulation.
 
 ```mermaid
 graph TD
+    accTitle: The layers of PyOS
+    accDescr: In user space, the REPL or Web UI talks to the shell. The shell talks to the syscall dispatch, which is the boundary into the kernel. The kernel coordinator then hands work to its subsystems: the scheduler, memory manager, filesystem, device manager, user manager, networking, sync primitives and the /proc filesystem.
     subgraph User Space
         REPL[REPL / Web UI]
         Shell[Shell]
@@ -39,7 +41,7 @@ graph TD
         Users[User Manager]
         Net[Networking]
         Sync[Sync Primitives]
-        Proc[/proc Filesystem]
+        Proc["/proc Filesystem"]
     end
 
     REPL --> Shell
@@ -61,6 +63,8 @@ The chain of events from power-on to a working shell.
 
 ```mermaid
 sequenceDiagram
+    accTitle: How PyOS boots
+    accDescr: The firmware runs its power-on self test (checking memory, disk and devices) and hands control to the bootloader. The bootloader loads the kernel image and calls boot(). The kernel starts its logger, memory manager, filesystem, user manager, devices and networking, and scheduler, spawns the init process, sets its state to RUNNING and creates the shell, which is then ready for commands.
     participant FW as Firmware
     participant BL as Bootloader
     participant K as Kernel
@@ -88,6 +92,8 @@ What happens when you type a command in the shell.
 
 ```mermaid
 sequenceDiagram
+    accTitle: How a command travels through a system call
+    accDescr: You type a command. The shell parses it and calls kernel.syscall with a number and arguments. The syscall dispatch checks the kernel is running, switches to kernel mode and calls dispatch_syscall. The kernel routes it to the right subsystem's handler, and the result goes back through the kernel and the syscall dispatch (which switches back to user mode) to the shell, which shows you the output.
     participant U as User
     participant S as Shell
     participant SC as Syscall Dispatch
@@ -113,6 +119,8 @@ How the source modules import from each other.
 
 ```mermaid
 graph LR
+    accTitle: Which PyOS modules use which
+    accDescr: The shell package uses syscalls.py, which uses kernel.py. kernel.py uses most of the other modules: the scheduler, memory manager, filesystem, devices, users, networking, TCP, DNS, interrupts, timer, procfs, the locking and deadlock modules, the slab allocator, swap, the journal, shared memory, logging, containers, the bridge and the binary loader. The memory manager uses virtual.py and the filesystem uses fd.py. repl.py uses the bootloader and the shell, and tutorials.py uses syscalls.py.
     shell[shell/] --> syscalls[syscalls.py]
     syscalls --> kernel[kernel.py]
     kernel --> scheduler[scheduler.py]
