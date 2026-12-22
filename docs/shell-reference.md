@@ -53,7 +53,8 @@ Quotes keep spaces inside one word (`echo "a  b"`), `$NAME` is replaced by a var
 | `scheduler balance` | Rebalance processes across CPUs |
 | `cpu` | Show per-CPU status and scheduling info |
 | `taskset pid [cpus]` | Show or set CPU affinity for a process |
-| `benchmark` | Run scheduling benchmarks (run, demo) |
+| `benchmark run [cpu\|io\|mixed]` | Compare the scheduling policies on five jobs of different lengths |
+| `benchmark demo` | The same comparison, explained as a sports day |
 | `tick [N]` | Advance the system clock by N ticks (default 1) |
 
 ## Memory

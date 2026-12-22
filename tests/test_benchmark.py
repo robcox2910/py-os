@@ -7,6 +7,7 @@ results in an ASCII table.
 
 from py_os.completer import Completer
 from py_os.kernel import ExecutionMode, Kernel
+from py_os.process.benchmark import POLICIES, WORKLOADS, Result, compare
 from py_os.shell import Shell
 from py_os.syscalls import SyscallNumber
 
@@ -65,8 +66,8 @@ class TestBenchmarkCPUWorkload:
         """CPU workload should produce meaningful benchmark output."""
         _kernel, shell = _booted_shell()
         output = shell.execute("benchmark run cpu")
-        # Should contain numeric data
-        assert "completed" in output.lower() or "context" in output.lower()
+        assert "needing 12, 6, 4, 8, 5 ticks" in output
+        assert "FCFS                  5       16.4         16.4" in output
 
 
 # -- Cycle 3: FCFS row in output -----------------------------------------------
@@ -158,3 +159,51 @@ class TestBenchmarkDemo:
         _kernel, shell = _booted_shell()
         output = shell.execute("help")
         assert "benchmark" in output
+
+
+class TestPoliciesReallyDiffer:
+    """The table used to be all zeros; each policy must now earn its numbers."""
+
+    @staticmethod
+    def _results(workload: str) -> dict[str, Result]:
+        """Return each policy's result by name."""
+        return {result.policy: result for result in compare(workload)}
+
+    def test_fcfs_wait_matches_the_sum_done_by_hand(self) -> None:
+        """Jobs of 12, 6, 4, 8 and 5 ticks wait 0, 12, 18, 22 and 30 ticks."""
+        by_hand = (0 + 12 + 18 + 22 + 30) / 5
+        assert self._results("cpu")["FCFS"].avg_wait == by_hand
+
+    def test_the_demo_tells_the_truth(self) -> None:
+        """Check each claim the demo makes under "What to look for"."""
+        results = self._results("cpu")
+        fcfs, priority = results["FCFS"], results["Priority"]
+        for fair in (results["RR"], results["CFS"]):
+            assert fair.avg_first_turn < fcfs.avg_first_turn
+            assert fair.switches > fcfs.switches
+        assert priority.avg_wait == min(r.avg_wait for r in results.values())
+
+    def test_every_workload_runs_under_every_policy(self) -> None:
+        """Every job gets the CPU at least once, whatever the policy."""
+        for workload, jobs in WORKLOADS.items():
+            results = compare(workload)
+            assert [r.policy for r in results] == list(POLICIES)
+            assert all(r.switches >= len(jobs) for r in results)
+
+    def test_benchmark_leaves_no_processes_behind(self) -> None:
+        """The races use their own scheduler, so ``ps`` looks the same after."""
+        _kernel, shell = _booted_shell()
+        before = shell.execute("ps")
+        shell.execute("benchmark demo")
+        assert shell.execute("ps") == before
+
+
+class TestDeniedReadMessage:
+    """A locked file must not be reported as missing."""
+
+    def test_cat_says_permission_denied_only(self) -> None:
+        """``cat`` passes on the kernel's own reason."""
+        _kernel, shell = _booted_shell()
+        for command in ("echo hi > /a.txt", "chmod /a.txt rw-------", "adduser sam", "su 1"):
+            shell.execute(command)
+        assert shell.execute("cat /a.txt") == "Error: Read permission denied"

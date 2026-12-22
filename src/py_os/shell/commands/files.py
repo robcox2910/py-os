@@ -64,12 +64,12 @@ class FileCommands(ShellBase):
             try:
                 return self._kernel.syscall(SyscallNumber.SYS_PROC_READ, path=args[0])
             except SyscallError as e:
-                return f"Error: not found — {e}"
+                return f"Error: {e}"
         try:
             data: bytes = self._kernel.syscall(SyscallNumber.SYS_READ_FILE, path=args[0])
             return data.decode()
         except SyscallError as e:
-            return f"Error: not found — {e}"
+            return f"Error: {e}"
 
     def _cmd_rm(self, args: list[str]) -> str:
         """Remove a file or directory."""
