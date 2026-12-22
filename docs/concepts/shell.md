@@ -689,7 +689,7 @@ root@pyos $ echo "cat /missing.txt" >> /oops.sh
 root@pyos $ echo "echo never printed" >> /oops.sh
 root@pyos $ source /oops.sh
 first
-Error: /oops.sh line 2: not found — File not found: /missing.txt
+Error: /oops.sh line 2: File not found: /missing.txt
 ```
 
 A line "fails" when its output starts with `Error:` or `Unknown command:`, the

@@ -90,10 +90,10 @@ function run(cmd){const p=say("","cmd"),b=document.createElement("b");b.textCont
  let r;try{r=api.run(cmd)}catch(e){r="Error: PyOS hit a problem it didn't expect: "+String(e).trim().split("\n").pop()}
  if(r=="__EXIT__"){say("System halted. Press Restart PyOS to switch it back on.","dim");$("line").hidden=true;return r}
  if(r)say(r.replace(/\n+$/,""),/^(Error:|Unknown command:)/.test(r)?"err":"");
- $("ps1").textContent=api.prompt();return r}
+ $("ps1").textContent=api.prompt();term.scrollTop=1e9;return r}
 async function type(cmd){inp.value="";if(calm)inp.value=cmd;else for(const ch of cmd){inp.value+=ch;term.scrollTop=1e9;await wait(22)}await wait(calm?0:260);inp.value="";const r=run(cmd);await wait(calm?0:420);return r}
 async function boot(){busy=true;paint();out.textContent="";for(const l of api.boot().split("\n")){say(l,"dim");if(!calm)await wait(45)}
- say("PyOS is running. Type help, or follow the steps.");$("ps1").textContent=api.prompt();$("line").hidden=false;step=0;busy=false;paint();if(matchMedia("(hover:hover)").matches)inp.focus({preventScroll:true})}
+ say("PyOS is running. Type help, or follow the steps.");$("ps1").textContent=api.prompt();$("line").hidden=false;term.scrollTop=1e9;step=0;busy=false;paint();if(matchMedia("(hover:hover)").matches)inp.focus({preventScroll:true})}
 $("steps").onclick=async e=>{const i=e.target.dataset.i;if(i===undefined||busy||$("line").hidden)return;busy=true;inp.readOnly=true;paint();if(innerWidth<=820)term.scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});
  for(const c of STEPS[i].c){const r=await type(c.replace("{uid}",uid));const m=/uid=(\d+)/.exec(r);if(m&&c.startsWith("adduser"))uid=m[1]}
  busy=false;inp.readOnly=false;step++;paint();if(step==STEPS.length)tally("tour-finished");if(innerWidth>820){lis[step]?.querySelector("button").focus({preventScroll:true});lis[step]?.scrollIntoView({block:"nearest"})}};

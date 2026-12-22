@@ -484,7 +484,7 @@ Crash simulated — uncommitted work lost
 root@pyos $ cat /important.txt
 secret data
 root@pyos $ cat /experiment.txt
-Error: not found — File not found: /experiment.txt
+Error: File not found: /experiment.txt
 root@pyos $ journal recover
 Recovery complete: replayed 2 transactions
 root@pyos $ cat /experiment.txt
