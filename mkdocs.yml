@@ -41,7 +41,12 @@ plugins:
         card: "A pretend computer you can switch on and type into, run by a boss program like a school's head teacher."
 # theme:end
 
+# Packs src/py_os into the browser demo (docs/try/index.html) on every build.
+hooks:
+  - scripts/docs_demo.py
+
 markdown_extensions:
+  - attr_list
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:
@@ -56,6 +61,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Try It in Your Browser: https://robcox2910.github.io/py-os/try/
   - "Tutorial: Build Your Own": tutorial.md
   - Concepts:
       - "What Is an OS?": concepts/what-is-an-os.md

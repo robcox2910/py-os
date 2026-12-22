@@ -10,6 +10,10 @@ programs get to run, where everything is kept, and how programs talk to each
 other. PyOS builds a small working one in Python, so you can see every piece
 and poke at it from a real shell.
 
+[Switch it on in your browser](https://robcox2910.github.io/py-os/try/){ .md-button .md-button--primary }
+
+Nothing to install: PyOS runs inside the page.
+
 ## What You'll Learn
 
 - How running programs (processes) take turns on the CPU, and the different
@@ -22,11 +26,13 @@ and poke at it from a real shell.
 
 ## Where to Start
 
-1. Build the heart of a tiny OS yourself in the
+1. [Try PyOS in your browser](https://robcox2910.github.io/py-os/try/). Six
+   short steps show you programs, permissions and a crash.
+2. Build the heart of a tiny OS yourself in the
    [build-along tutorial](tutorial.md): processes that take turns at the CPU,
    and system calls to print, sleep and wait.
-2. Read the first concept page, [What Is an OS?](concepts/what-is-an-os.md).
-3. Then follow the menu in order. Each page ends with a link to the next one.
+3. Read the first concept page, [What Is an OS?](concepts/what-is-an-os.md).
+4. Then follow the menu in order. Each page ends with a link to the next one.
 
 ## Install
 
