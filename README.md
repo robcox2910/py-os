@@ -11,6 +11,8 @@ Part of the [From scratch in Python](https://robcox2910.github.io/) series.
 
 Ever wondered what happens when you open a program, save a file, or connect to the internet? PyOS is a complete operating system simulator that lets you see every piece -- processes, memory, filesystems, networking -- and poke at them from a real shell. Built with test-driven development and written for learners.
 
+**[Switch it on in your browser](https://robcox2910.github.io/py-os/try/)**, with nothing to install.
+
 ## What Does It Look Like?
 
 ```
